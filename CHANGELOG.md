@@ -9,6 +9,13 @@ Versioning: patch (0.1.**1**) for fixes and small changes, minor
 (0.**2**.0) for each new plan step or feature, major (**1**.0.0) once it is
 in production use.
 
+## 0.2.0
+
+- Printer list and CSV export are sorted in numeric IP order
+  (10.0.0.2 before 10.0.0.10).
+- After adding a printer you go back to the list, on the page with the new IP
+  highlighted.
+
 ## 0.1.2
 
 - Fix the test and release workflows: GitHub's checkout action can't fetch

@@ -2,6 +2,7 @@
 {% block title %}Printers{% endblock %}
 {% block content %}
 <h1>Printers</h1>
+{% if user.can_edit_printers %}<p><a class="btn" href="/printers/new">Add printer</a> <a class="btn secondary" href="/printers/import">Import CSV</a></p>{% endif %}
 <form method="get" class="card row">
   <div><label for="q">Search</label><input type="text" id="q" name="q" value="{{ q }}" placeholder="IP, hostname, model, serial..."></div>
   <div><label for="status">Status</label>
@@ -15,12 +16,12 @@
   <div class="actions" style="flex:0 0 auto"><button>Filter</button>
     <a class="btn secondary" href="/printers/export.csv?q={{ q|urlencode }}&status={{ status|urlencode }}&site={{ site|urlencode }}">Export CSV</a></div>
 </form>
-<p class="muted">{{ total }} printer{{ '' if total == 1 else 's' }}</p>
+<p class="muted">{{ total }} printer{{ '' if total == 1 else 's' }}, in IP address order</p>
 <div class="table-wrap"><table>
   <thead><tr><th>IP address</th><th>Hostname</th><th>Location</th><th>Site</th><th>Make / model</th><th>Serial</th><th>Status</th><th>Last scan</th></tr></thead>
   <tbody>
   {% for p in printers %}
-    <tr>
+    <tr{% if p.id == added %} class="just-added"{% endif %}>
       <td><a href="/printers/{{ p.id }}">{{ p.ip_address }}</a>{% if not p.enabled %} <span class="badge">disabled</span>{% endif %}</td>
       <td>{{ p.hostname or '' }}</td><td>{{ p.location or '' }}</td><td>{{ p.site or '' }}</td>
       <td>{{ p.make_and_model or (p.manufacturer.name if p.manufacturer else '') }}</td>
