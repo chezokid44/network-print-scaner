@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit user' if target else 'Add user' }}{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>{{ 'Edit ' ~ target.username if target else 'Add a user' }}</h1>
+<form method="post" class="card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {% if not target %}
+  <label for="username">Username</label>
+  <input type="text" id="username" name="username" value="{{ form.username or '' }}" required autofocus>
+  {% endif %}
+  <label for="full_name">Full name</label>
+  <input type="text" id="full_name" name="full_name" value="{{ form.full_name or '' }}">
+  <label for="email">Email</label>
+  <input type="email" id="email" name="email" value="{{ form.email or '' }}">
+  <label for="role">Role</label>
+  <select id="role" name="role">{% for r in roles %}<option value="{{ r }}" {% if r == form.role %}selected{% endif %}>{{ r }}</option>{% endfor %}</select>
+  <label for="password">{{ 'New password (leave blank to keep)' if target else 'Password' }}</label>
+  <input type="password" id="password" name="password" autocomplete="new-password" {% if not target %}required minlength="10"{% endif %}>
+  <p class="hint">At least 10 characters.</p>
+  {% if target %}<label class="inline"><input type="checkbox" name="is_active" value="1" {% if form.is_active %}checked{% endif %}> Active (can sign in)</label>{% endif %}
+  <div class="actions"><button>{{ 'Save' if target else 'Add user' }}</button><a href="/admin/users">Cancel</a></div>
+</form>
+{% endblock %}

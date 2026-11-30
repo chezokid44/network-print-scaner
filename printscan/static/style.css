@@ -1,0 +1,75 @@
+:root {
+  --bg: #f5f6f8; --surface: #fff; --text: #1d2330; --muted: #5d6676; --border: #dde1e7;
+  --accent: #1f5fbf; --accent-text: #fff; --ok: #1d7a46; --warn: #a06200; --bad: #b3261e;
+  --ok-bg: #e5f4ea; --warn-bg: #fdf1dc; --bad-bg: #fbe7e6; --info-bg: #e6eefb;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14171c; --surface: #1c2028; --text: #e6e8ec; --muted: #9aa3b2; --border: #2e3440;
+    --accent: #6ea2f0; --accent-text: #0d1117; --ok: #6fd39a; --warn: #f0b75a; --bad: #f28b82;
+    --ok-bg: #173323; --warn-bg: #3a2c12; --bad-bg: #3d1c1a; --info-bg: #1b2a44;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg); color: var(--text); }
+a { color: var(--accent); }
+header.top { background: var(--surface); border-bottom: 1px solid var(--border); }
+header.top .inner { display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap;
+  max-width: 1200px; margin: 0 auto; padding: .6rem 1rem; }
+header.top .brand { font-weight: 700; color: var(--text); text-decoration: none; }
+header.top nav { display: flex; gap: 1rem; flex-wrap: wrap; flex: 1; }
+header.top nav a { text-decoration: none; color: var(--muted); }
+header.top nav a:hover { color: var(--text); }
+header.top .who { display: flex; gap: .5rem; align-items: center; color: var(--muted); }
+main { max-width: 1200px; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+main.narrow { max-width: 640px; }
+h1 { font-size: 1.5rem; margin: 0 0 1rem; }
+h2 { font-size: 1.15rem; margin: 1.5rem 0 .75rem; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  padding: 1rem 1.25rem; margin-bottom: 1rem; }
+.row { display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end; }
+.row > * { flex: 1 1 200px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem;
+  margin-bottom: 1rem; }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  padding: .9rem 1rem; text-decoration: none; color: var(--text); }
+.stat .n { font-size: 1.8rem; font-weight: 700; }
+.stat .l { color: var(--muted); }
+label { display: block; font-weight: 600; margin: .75rem 0 .25rem; }
+label.inline { display: inline-flex; gap: .4rem; align-items: center; font-weight: 400; }
+input[type=text], input[type=password], input[type=number], input[type=email], select, textarea,
+input[type=file] { width: 100%; padding: .5rem .6rem; border: 1px solid var(--border);
+  border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; }
+textarea { min-height: 5rem; }
+.hint { color: var(--muted); font-size: .875rem; margin: .25rem 0 0; }
+button, .btn { display: inline-block; padding: .5rem 1rem; border-radius: 6px;
+  border: 1px solid var(--accent); background: var(--accent); color: var(--accent-text);
+  font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
+button.secondary, .btn.secondary { background: transparent; color: var(--accent); }
+button.danger { background: var(--bad); border-color: var(--bad); color: #fff; }
+button.link { background: none; border: none; color: var(--muted); padding: 0; font-weight: 400; }
+.actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; align-items: center; }
+.alert { padding: .7rem 1rem; border-radius: 6px; margin-bottom: 1rem; background: var(--info-bg); }
+.alert.success { background: var(--ok-bg); } .alert.error { background: var(--bad-bg); }
+.alert.warning { background: var(--warn-bg); }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; background: var(--surface); }
+th, td { text-align: left; padding: .5rem .6rem; border-bottom: 1px solid var(--border);
+  vertical-align: top; }
+th { font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+.badge { display: inline-block; padding: .1rem .5rem; border-radius: 999px; font-size: .8rem;
+  font-weight: 600; background: var(--info-bg); }
+.badge.online { background: var(--ok-bg); color: var(--ok); }
+.badge.partial { background: var(--warn-bg); color: var(--warn); }
+.badge.failed { background: var(--bad-bg); color: var(--bad); }
+.badge.pending { color: var(--muted); }
+.muted { color: var(--muted); }
+dl.props { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1.25rem; margin: 0; }
+dl.props dt { color: var(--muted); } dl.props dd { margin: 0; }
+.pager { display: flex; gap: 1rem; align-items: center; margin-top: 1rem; }
+fieldset { border: 1px solid var(--border); border-radius: 8px; padding: .5rem 1rem 1rem;
+  margin: 1rem 0; }
+legend { font-weight: 700; padding: 0 .4rem; }
+code { background: var(--bg); padding: .05rem .3rem; border-radius: 4px; }
+@media (max-width: 640px) { dl.props { grid-template-columns: 1fr; } }

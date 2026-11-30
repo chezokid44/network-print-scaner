@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Import printers{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>Import printers from CSV</h1>
+{% if result %}
+<div class="card">
+  <p><strong>{{ result.added|length }}</strong> added, <strong>{{ result.skipped|length }}</strong> already in the inventory, <strong>{{ result.errors|length }}</strong> problem{{ '' if result.errors|length == 1 else 's' }}.</p>
+  {% if result.skipped %}<p class="muted">Already present: {{ result.skipped|join(', ') }}</p>{% endif %}
+  {% if result.errors %}<ul>{% for e in result.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  <p><a href="/printers?status=pending">See printers waiting for their first scan</a></p>
+</div>
+{% endif %}
+<form method="post" enctype="multipart/form-data" class="card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label for="file">CSV file</label>
+  <input type="file" id="file" name="file" accept=".csv,text/csv" required>
+  <p class="hint">Columns: <code>ip_address</code> (required), <code>hostname</code>, <code>location</code>, <code>site</code>, <code>asset_tag</code>, <code>notes</code>. A file with just one IP per line also works. IPs already in the inventory are skipped. <a href="/printers/import/template.csv">Download a template</a>.</p>
+  <div class="actions"><button>Import</button></div>
+</form>
+{% endblock %}

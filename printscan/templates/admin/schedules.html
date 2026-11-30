@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Scan schedules{% endblock %}
+{% block content %}
+<h1>Scan schedules</h1>
+<p class="hint">Each part of the scan runs on its own schedule, so quick checks can run often and heavier SNMP inventory once a day. 1440 minutes is once a day.</p>
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div class="table-wrap"><table>
+    <thead><tr><th>Part</th><th>What it does</th><th>Every (minutes)</th><th>Enabled</th><th>Last run</th></tr></thead>
+    <tbody>
+    {% for j in jobs %}
+      <tr><td><strong>{{ j.name }}</strong></td><td class="muted">{{ j.description }}</td>
+        <td><input type="number" name="interval_{{ j.id }}" value="{{ j.interval_minutes }}" min="5" max="10080" style="width:7rem" aria-label="{{ j.name }} interval"></td>
+        <td><input type="checkbox" name="enabled_{{ j.id }}" value="1" {% if j.enabled %}checked{% endif %} aria-label="{{ j.name }} enabled"></td>
+        <td>{{ j.last_run_at|dt }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <div class="actions"><button>Save schedules</button></div>
+</form>
+{% endblock %}
