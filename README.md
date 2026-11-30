@@ -29,6 +29,17 @@ SNMP inventory once a day). Sized for up to about 1,000 printers.
   optional per-manufacturer override, timeouts, scan schedules, users.
   SNMP passwords and communities are encrypted at rest and never shown again.
 
+- **Sites as folders:** each site is a folder of its printers (in IP order).
+  Every printer icon has a status dot: green online, yellow partial, red
+  error, grey pending. A site's setup holds its IPv4 subnets (each /20 or
+  smaller).
+- **Subnet discovery (admins only):** sweeps every address in a site's
+  subnets for IPP (631) or raw print (9100), not ping, and adds whatever
+  answers under that site as pending. It runs in the background, up to 256
+  connections at once with a 1 second timeout (both adjustable under SNMP
+  settings), so a /24 takes a few seconds. The port probe it uses
+  (`printscan/scanner/probe.py`) is shared with the scan engine.
+
 The scan engine and reports come in later steps; the tables for scan runs,
 per-step results, supplies and page counters are already in place.
 

@@ -66,6 +66,8 @@ DEFAULT_SETTINGS: dict[str, tuple[str | None, bool]] = {
     "ping_timeout_seconds": ("1", False),
     "port_timeout_seconds": ("2", False),
     "scan_concurrency": ("50", False),
+    "discovery_timeout_seconds": ("1", False),
+    "discovery_concurrency": ("256", False),
 }
 
 

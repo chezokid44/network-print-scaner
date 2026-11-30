@@ -115,3 +115,55 @@ def _looks_like_ip(value: str) -> bool:
     except ValueError:
         return False
 
+
+
+# --- Site subnets --------------------------------------------------------------
+
+MIN_SUBNET_PREFIX = 20      # largest subnet discovery will sweep: /20 = 4,094 hosts
+MAX_SITE_SUBNETS = 32
+MAX_DISCOVERY_HOSTS = 16384
+
+
+def parse_subnets(raw: str) -> tuple[list[str], list[str]]:
+    """Parse subnets typed one per line (or comma separated) into CIDRs.
+
+    Returns ``(subnets, errors)``. A bare address becomes a /32 and host bits
+    are dropped (10.1.2.7/24 -> 10.1.2.0/24). Only IPv4 is accepted because
+    discovery sweeps every address in the range.
+    """
+    subnets: list[str] = []
+    errors: list[str] = []
+    for item in (raw or "").replace(",", "\n").splitlines():
+        item = item.strip()
+        if not item:
+            continue
+        try:
+            net = ipaddress.ip_network(item, strict=False)
+        except ValueError:
+            errors.append(f"'{item}' is not a valid subnet (use e.g. 10.1.2.0/24).")
+            continue
+        if net.version != 4:
+            errors.append(f"{item}: only IPv4 subnets can be swept.")
+            continue
+        if net.prefixlen < MIN_SUBNET_PREFIX:
+            errors.append(f"{net} is too large to sweep; split it into /{MIN_SUBNET_PREFIX} "
+                          "or smaller subnets.")
+            continue
+        if str(net) not in subnets:
+            subnets.append(str(net))
+    if len(subnets) > MAX_SITE_SUBNETS:
+        errors.append(f"A site can have at most {MAX_SITE_SUBNETS} subnets.")
+    return sorted(subnets, key=lambda s: ip_sort_key(s.split("/")[0])), errors
+
+
+def subnet_hosts(subnets: list[str]) -> list[str]:
+    """Every usable host address in the subnets, de-duplicated, in IP order."""
+    seen: set[int] = set()
+    hosts: list[ipaddress.IPv4Address] = []
+    for s in subnets:
+        for ip in ipaddress.ip_network(s, strict=False).hosts():
+            if int(ip) not in seen and not (ip.is_loopback or ip.is_multicast
+                                            or ip.is_unspecified):
+                seen.add(int(ip))
+                hosts.append(ip)
+    return [str(ip) for ip in sorted(hosts)]

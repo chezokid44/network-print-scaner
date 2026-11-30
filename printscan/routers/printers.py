@@ -14,6 +14,7 @@ from ..models import (
     PRINTER_STATUSES,
     Printer,
     ScanStepResult,
+    Site,
     User,
 )
 from ..web import (
@@ -126,9 +127,15 @@ def import_template(user: User = Depends(require_editor)):
         "Content-Disposition": 'attachment; filename="printer-import-template.csv"'})
 
 
+def _render_form(request: Request, session: Session, **ctx):
+    site_names = list(session.scalars(select(Site.name).order_by(Site.name)))
+    return render(request, "printers/form.html", site_names=site_names, **ctx)
+
+
 @router.get("/new")
-def new_printer_form(request: Request, user: User = Depends(require_editor)):
-    return render(request, "printers/form.html", user=user, printer=None, form={})
+def new_printer_form(request: Request, user: User = Depends(require_editor),
+                     session: Session = Depends(get_db)):
+    return _render_form(request, session, user=user, printer=None, form={})
 
 
 @router.post("/new", dependencies=[Depends(verify_csrf)])
@@ -148,11 +155,11 @@ def create_printer(
     try:
         ip = normalise_ip(ip_address)
     except ValueError as exc:
-        return render(request, "printers/form.html", user=user, printer=None, form=form,
+        return _render_form(request, session, user=user, printer=None, form=form,
                       error=str(exc), status_code=400)
     existing = session.scalar(select(Printer).where(Printer.ip_address == ip))
     if existing:
-        return render(request, "printers/form.html", user=user, printer=None, form=form,
+        return _render_form(request, session, user=user, printer=None, form=form,
                       error=f"{ip} is already in the inventory.", existing=existing,
                       status_code=400)
     printer = Printer(
@@ -232,7 +239,7 @@ def edit_printer_form(request: Request, printer_id: int, user: User = Depends(re
     printer = _get_printer(session, printer_id)
     form = {f: getattr(printer, f) or "" for f in ("ip_address", *EDITABLE_FIELDS)}
     form["enabled"] = printer.enabled
-    return render(request, "printers/form.html", user=user, printer=printer, form=form)
+    return _render_form(request, session, user=user, printer=printer, form=form)
 
 
 @router.post("/{printer_id}/edit", dependencies=[Depends(verify_csrf)])
@@ -255,11 +262,11 @@ def update_printer(
     try:
         ip = normalise_ip(ip_address)
     except ValueError as exc:
-        return render(request, "printers/form.html", user=user, printer=printer, form=form,
+        return _render_form(request, session, user=user, printer=printer, form=form,
                       error=str(exc), status_code=400)
     clash = session.scalar(select(Printer).where(Printer.ip_address == ip, Printer.id != printer.id))
     if clash:
-        return render(request, "printers/form.html", user=user, printer=printer, form=form,
+        return _render_form(request, session, user=user, printer=printer, form=form,
                       error=f"{ip} is already used by another printer.", existing=clash,
                       status_code=400)
     if ip != printer.ip_address:

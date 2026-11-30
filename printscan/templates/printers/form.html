@@ -15,7 +15,8 @@
   </div>
   <div class="row">
     <div><label for="location">Location</label><input type="text" id="location" name="location" value="{{ form.location or '' }}" placeholder="Floor 2, Finance"></div>
-    <div><label for="site">Site</label><input type="text" id="site" name="site" value="{{ form.site or '' }}" placeholder="HQ"></div>
+    <div><label for="site">Site</label><input type="text" id="site" name="site" value="{{ form.site or '' }}" placeholder="HQ" list="site-names" autocomplete="off">
+      <datalist id="site-names">{% for n in site_names %}<option value="{{ n }}">{% endfor %}</datalist></div>
   </div>
   <label for="notes">Notes</label>
   <textarea id="notes" name="notes">{{ form.notes or '' }}</textarea>
