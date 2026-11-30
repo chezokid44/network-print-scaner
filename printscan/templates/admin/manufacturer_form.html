@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ m.name if m else 'Add manufacturer' }}{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>{{ m.name if m else 'Add a manufacturer' }}</h1>
+<form method="post" class="card" autocomplete="off">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label for="name">Name</label>
+  <input type="text" id="name" name="name" value="{{ form.name or '' }}" required>
+  <label for="match_patterns">Match words</label>
+  <input type="text" id="match_patterns" name="match_patterns" value="{{ form.match_patterns or '' }}">
+  <p class="hint">Comma separated, not case sensitive. Looked for in the make and model the printer reports over IPP, e.g. <code>hp, hewlett-packard, laserjet</code>.</p>
+
+  <fieldset>
+    <legend>SNMP v3</legend>
+    <label class="inline"><input type="checkbox" name="snmp_v3_enabled" value="1" {% if form.snmp_v3_enabled %}checked{% endif %}> Use SNMP v3 for this manufacturer</label>
+    <label for="snmp_v3_username">Username</label>
+    <input type="text" id="snmp_v3_username" name="snmp_v3_username" value="{{ form.snmp_v3_username or '' }}">
+    <label for="snmp_v3_security_level">Security level</label>
+    <select id="snmp_v3_security_level" name="snmp_v3_security_level">{% for l in levels %}<option {% if l == form.snmp_v3_security_level %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+    <div class="row">
+      <div><label for="snmp_v3_auth_protocol">Auth protocol</label>
+        <select id="snmp_v3_auth_protocol" name="snmp_v3_auth_protocol">{% for p in auth_protocols %}<option {% if p == form.snmp_v3_auth_protocol %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></div>
+      <div><label for="snmp_v3_auth_key">Auth password</label>
+        <input type="password" id="snmp_v3_auth_key" name="snmp_v3_auth_key" autocomplete="new-password" placeholder="{{ 'Saved, leave blank to keep' if m and m.snmp_v3_auth_key_enc else '' }}"></div>
+    </div>
+    {% if m and m.snmp_v3_auth_key_enc %}<label class="inline"><input type="checkbox" name="clear_auth_key" value="1"> Remove saved auth password</label>{% endif %}
+    <div class="row">
+      <div><label for="snmp_v3_priv_protocol">Privacy protocol</label>
+        <select id="snmp_v3_priv_protocol" name="snmp_v3_priv_protocol">{% for p in priv_protocols %}<option {% if p == form.snmp_v3_priv_protocol %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></div>
+      <div><label for="snmp_v3_priv_key">Privacy password</label>
+        <input type="password" id="snmp_v3_priv_key" name="snmp_v3_priv_key" autocomplete="new-password" placeholder="{{ 'Saved, leave blank to keep' if m and m.snmp_v3_priv_key_enc else '' }}"></div>
+    </div>
+    {% if m and m.snmp_v3_priv_key_enc %}<label class="inline"><input type="checkbox" name="clear_priv_key" value="1"> Remove saved privacy password</label>{% endif %}
+    <label for="snmp_v3_context">Context name (optional)</label>
+    <input type="text" id="snmp_v3_context" name="snmp_v3_context" value="{{ form.snmp_v3_context or '' }}">
+  </fieldset>
+
+  <fieldset>
+    <legend>SNMP v2c override (optional)</legend>
+    <label for="snmp_v2_community">Community string for this make only</label>
+    <input type="password" id="snmp_v2_community" name="snmp_v2_community" autocomplete="new-password" placeholder="{{ 'Saved, leave blank to keep' if m and m.snmp_v2_community_enc else 'Blank uses the global community' }}">
+    {% if m and m.snmp_v2_community_enc %}<label class="inline"><input type="checkbox" name="clear_v2_community" value="1"> Remove override</label>{% endif %}
+  </fieldset>
+
+  <label for="notes">Notes</label>
+  <textarea id="notes" name="notes">{{ form.notes or '' }}</textarea>
+  <p class="hint">Passwords and community strings are stored encrypted and are never shown again.</p>
+  <div class="actions"><button>Save</button><a href="/admin/manufacturers">Cancel</a></div>
+</form>
+{% if m %}
+<form method="post" action="/admin/manufacturers/{{ m.id }}/delete" onsubmit="return confirm('Delete this manufacturer? Its printers will be unassigned.')">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="danger">Delete manufacturer</button></form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Printer Inventory{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top"><div class="inner">
+  <a class="brand" href="/">Printer Inventory</a>
+  {% if user %}
+  <nav>
+    <a href="/">Dashboard</a>
+    <a href="/printers">Printers</a>
+    {% if user.can_edit_printers %}<a href="/printers/new">Add printer</a><a href="/printers/import">Import CSV</a>{% endif %}
+    {% if user.is_admin %}
+      <a href="/admin/manufacturers">Manufacturers &amp; SNMP</a>
+      <a href="/admin/snmp">SNMP settings</a>
+      <a href="/admin/schedules">Schedules</a>
+      <a href="/admin/users">Users</a>
+    {% endif %}
+  </nav>
+  <div class="who">
+    <a href="/account">{{ user.username }}</a> <span class="badge">{{ user.role }}</span>
+    <form method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="link">Sign out</button></form>
+  </div>
+  {% endif %}
+</div></header>
+<main class="{% block main_class %}{% endblock %}">
+  {% for category, message in flashes %}<div class="alert {{ category }}">{{ message }}</div>{% endfor %}
+  {% if error %}<div class="alert error">{{ error }}</div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

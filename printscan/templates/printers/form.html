@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit printer' if printer else 'Add printer' }}{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>{{ 'Edit ' ~ printer.ip_address if printer else 'Add a printer' }}</h1>
+{% if existing %}<p><a href="/printers/{{ existing.id }}">View the existing printer at {{ existing.ip_address }}</a></p>{% endif %}
+<form method="post" class="card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label for="ip_address">IP address</label>
+  <input type="text" id="ip_address" name="ip_address" value="{{ form.ip_address or '' }}" required autofocus placeholder="10.0.0.25">
+  {% if not printer %}<p class="hint">It will be checked on the next scheduled scan: ping, then IPP (631) and port 9100, then SNMP.</p>{% endif %}
+  <div class="row">
+    <div><label for="hostname">Hostname / name</label><input type="text" id="hostname" name="hostname" value="{{ form.hostname or '' }}"></div>
+    <div><label for="asset_tag">Asset tag</label><input type="text" id="asset_tag" name="asset_tag" value="{{ form.asset_tag or '' }}"></div>
+  </div>
+  <div class="row">
+    <div><label for="location">Location</label><input type="text" id="location" name="location" value="{{ form.location or '' }}" placeholder="Floor 2, Finance"></div>
+    <div><label for="site">Site</label><input type="text" id="site" name="site" value="{{ form.site or '' }}" placeholder="HQ"></div>
+  </div>
+  <label for="notes">Notes</label>
+  <textarea id="notes" name="notes">{{ form.notes or '' }}</textarea>
+  {% if printer %}<label class="inline"><input type="checkbox" name="enabled" value="1" {% if form.enabled %}checked{% endif %}> Include in scans</label>{% endif %}
+  <div class="actions"><button>{{ 'Save' if printer else 'Add printer' }}</button>
+    <a href="{{ '/printers/' ~ printer.id if printer else '/printers' }}">Cancel</a></div>
+</form>
+{% endblock %}

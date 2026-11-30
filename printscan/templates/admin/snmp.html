@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}SNMP settings{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>SNMP and scan settings</h1>
+<form method="post" class="card" autocomplete="off">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <fieldset>
+    <legend>SNMP v2c fallback</legend>
+    <label for="snmp_v2_community">Community string</label>
+    <input type="password" id="snmp_v2_community" name="snmp_v2_community" autocomplete="new-password" placeholder="{{ 'Saved, leave blank to keep' if has_community else 'Not set' }}">
+    {% if has_community %}<label class="inline"><input type="checkbox" name="clear_v2_community" value="1"> Remove saved community</label>{% endif %}
+    <p class="hint">Used when SNMP v3 fails or isn't set for a printer's manufacturer. A manufacturer can override it. Stored encrypted.</p>
+  </fieldset>
+  <fieldset>
+    <legend>Timeouts</legend>
+    {% for key, (label, lo, hi) in fields.items() %}
+      <label for="{{ key }}">{{ label }}</label>
+      <input type="number" id="{{ key }}" name="{{ key }}" min="{{ lo }}" max="{{ hi }}" value="{{ values[key] }}" required>
+    {% endfor %}
+  </fieldset>
+  <div class="actions"><button>Save</button></div>
+</form>
+<p><a href="/admin/manufacturers">Per-manufacturer SNMP v3 settings</a></p>
+{% endblock %}

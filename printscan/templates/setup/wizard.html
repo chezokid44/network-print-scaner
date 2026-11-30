@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Set up Printer Inventory{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>Set up Printer Inventory</h1>
+{% if ok %}<div class="alert success">{{ ok }}</div>{% endif %}
+<form method="post" class="card" autocomplete="off">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label for="setup_code">Setup code</label>
+  <input type="text" id="setup_code" name="setup_code" required value="">
+  <p class="hint">Printed in the server console when the app starts. It stops anyone else on the network finishing the install first.</p>
+
+  <fieldset>
+    <legend>1. Database</legend>
+    <label for="db_type">Database type</label>
+    <select id="db_type" name="db_type">
+      {% for key, b in backends.items() %}<option value="{{ key }}" {% if key == form.db_type %}selected{% endif %}>{{ b.label }}</option>{% endfor %}
+    </select>
+    <div id="server-fields">
+      <div class="row">
+        <div><label for="host">Server host</label><input type="text" id="host" name="host" value="{{ form.host }}" placeholder="db01.example.local"></div>
+        <div style="flex:0 1 120px"><label for="port">Port</label><input type="number" id="port" name="port" value="{{ form.port }}" placeholder="default"></div>
+      </div>
+      <label for="database">Database name</label>
+      <input type="text" id="database" name="database" value="{{ form.database }}">
+      <p class="hint">The database must already exist and be empty or used only by this app. Tables are created for you.</p>
+      <div class="row">
+        <div><label for="username">Username</label><input type="text" id="username" name="username" value="{{ form.username }}"></div>
+        <div><label for="password">Password</label><input type="password" id="password" name="password" autocomplete="new-password"></div>
+      </div>
+      <div id="mssql-fields">
+        <label for="odbc_driver">ODBC driver</label>
+        <input type="text" id="odbc_driver" name="odbc_driver" value="{{ form.odbc_driver }}">
+        <label class="inline"><input type="checkbox" name="trust_server_certificate" value="1" {% if form.trust_server_certificate %}checked{% endif %}> Trust server certificate (self-signed SQL Server)</label>
+      </div>
+    </div>
+    <div id="sqlite-fields">
+      <label for="sqlite_path">Database file</label>
+      <input type="text" id="sqlite_path" name="sqlite_path" value="{{ form.sqlite_path }}">
+      <p class="hint">Fine for trying it out. For up to 1,000 printers with several people using it, a server database is better.</p>
+    </div>
+    <div class="actions"><button class="secondary" name="action" value="test" formnovalidate>Test connection</button></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>2. First admin account</legend>
+    <label for="admin_username">Username</label>
+    <input type="text" id="admin_username" name="admin_username" value="{{ form.admin_username }}">
+    <label for="admin_password">Password</label>
+    <input type="password" id="admin_password" name="admin_password" autocomplete="new-password" minlength="10">
+    <label for="admin_password_confirm">Confirm password</label>
+    <input type="password" id="admin_password_confirm" name="admin_password_confirm" autocomplete="new-password">
+  </fieldset>
+  <div class="actions"><button name="action" value="install">Install</button></div>
+</form>
+<script>
+  (function () {
+    var sel = document.getElementById('db_type');
+    function sync() {
+      var v = sel.value;
+      document.getElementById('server-fields').hidden = v === 'sqlite';
+      document.getElementById('sqlite-fields').hidden = v !== 'sqlite';
+      document.getElementById('mssql-fields').hidden = v !== 'mssql';
+    }
+    sel.addEventListener('change', sync); sync();
+  })();
+</script>
+{% endblock %}

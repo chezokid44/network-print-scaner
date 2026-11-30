@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Printers{% endblock %}
+{% block content %}
+<h1>Printers</h1>
+<form method="get" class="card row">
+  <div><label for="q">Search</label><input type="text" id="q" name="q" value="{{ q }}" placeholder="IP, hostname, model, serial..."></div>
+  <div><label for="status">Status</label>
+    <select id="status" name="status"><option value="">Any</option>
+      {% for s in statuses %}<option value="{{ s }}" {% if s == status %}selected{% endif %}>{{ s }}</option>{% endfor %}
+    </select></div>
+  <div><label for="site">Site</label>
+    <select id="site" name="site"><option value="">Any</option>
+      {% for s in sites %}<option value="{{ s }}" {% if s == site %}selected{% endif %}>{{ s }}</option>{% endfor %}
+    </select></div>
+  <div class="actions" style="flex:0 0 auto"><button>Filter</button>
+    <a class="btn secondary" href="/printers/export.csv?q={{ q|urlencode }}&status={{ status|urlencode }}&site={{ site|urlencode }}">Export CSV</a></div>
+</form>
+<p class="muted">{{ total }} printer{{ '' if total == 1 else 's' }}</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>IP address</th><th>Hostname</th><th>Location</th><th>Site</th><th>Make / model</th><th>Serial</th><th>Status</th><th>Last scan</th></tr></thead>
+  <tbody>
+  {% for p in printers %}
+    <tr>
+      <td><a href="/printers/{{ p.id }}">{{ p.ip_address }}</a>{% if not p.enabled %} <span class="badge">disabled</span>{% endif %}</td>
+      <td>{{ p.hostname or '' }}</td><td>{{ p.location or '' }}</td><td>{{ p.site or '' }}</td>
+      <td>{{ p.make_and_model or (p.manufacturer.name if p.manufacturer else '') }}</td>
+      <td>{{ p.serial_number or '' }}</td>
+      <td><span class="badge {{ p.status }}">{{ p.status }}</span></td>
+      <td>{{ p.last_scan_at|dt }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="8" class="muted">No printers match.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% if pages > 1 %}
+<div class="pager">
+  {% if page > 1 %}<a href="?q={{ q|urlencode }}&status={{ status|urlencode }}&site={{ site|urlencode }}&page={{ page - 1 }}">Previous</a>{% endif %}
+  <span class="muted">Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a href="?q={{ q|urlencode }}&status={{ status|urlencode }}&site={{ site|urlencode }}&page={{ page + 1 }}">Next</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

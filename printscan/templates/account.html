@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}My account{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>My account</h1>
+<div class="card">
+  <dl class="props">
+    <dt>Username</dt><dd>{{ user.username }}</dd>
+    <dt>Role</dt><dd>{{ user.role }}</dd>
+    <dt>Last sign in</dt><dd>{{ user.last_login_at|dt }}</dd>
+  </dl>
+</div>
+<form method="post" class="card">
+  <h2 style="margin-top:0">Change password</h2>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label for="current_password">Current password</label>
+  <input type="password" id="current_password" name="current_password" autocomplete="current-password" required>
+  <label for="new_password">New password</label>
+  <input type="password" id="new_password" name="new_password" autocomplete="new-password" minlength="10" required>
+  <label for="confirm_password">Confirm new password</label>
+  <input type="password" id="confirm_password" name="confirm_password" autocomplete="new-password" required>
+  <div class="actions"><button>Change password</button></div>
+</form>
+{% endblock %}
