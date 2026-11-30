@@ -9,6 +9,7 @@ from fastapi import Depends, HTTPException, Request
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
+from . import __version__
 from .database import db
 from .models import ROLE_ADMIN, ROLE_ENGINEER, User
 from .security import csrf_valid, get_csrf_token
@@ -22,6 +23,7 @@ def _fmt_dt(value) -> str:
 
 
 templates.env.filters["dt"] = _fmt_dt
+templates.env.globals["app_version"] = __version__
 
 
 class LoginRequired(Exception):

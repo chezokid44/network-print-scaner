@@ -22,7 +22,7 @@ header.top nav { display: flex; gap: 1rem; flex-wrap: wrap; flex: 1; }
 header.top nav a { text-decoration: none; color: var(--muted); }
 header.top nav a:hover { color: var(--text); }
 header.top .who { display: flex; gap: .5rem; align-items: center; color: var(--muted); }
-main { max-width: 1200px; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+main { max-width: 1200px; margin: 0 auto; padding: 1.25rem 1rem 1.5rem; }
 main.narrow { max-width: 640px; }
 h1 { font-size: 1.5rem; margin: 0 0 1rem; }
 h2 { font-size: 1.15rem; margin: 1.5rem 0 .75rem; }
@@ -73,3 +73,4 @@ fieldset { border: 1px solid var(--border); border-radius: 8px; padding: .5rem 1
 legend { font-weight: 700; padding: 0 .4rem; }
 code { background: var(--bg); padding: .05rem .3rem; border-radius: 4px; }
 @media (max-width: 640px) { dl.props { grid-template-columns: 1fr; } }
+footer.foot { max-width: 1200px; margin: 0 auto; padding: 0 1rem 2rem; color: var(--muted); font-size: .8rem; }
