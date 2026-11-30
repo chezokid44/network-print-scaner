@@ -22,6 +22,15 @@ def normalise_ip(raw: str) -> str:
     return str(ip)
 
 
+def ip_sort_key(value: str) -> tuple[int, int, str]:
+    """Numeric sort key: IPv4 before IPv6, then by address value."""
+    try:
+        ip = ipaddress.ip_address(value)
+        return (ip.version, int(ip), "")
+    except ValueError:
+        return (99, 0, value or "")
+
+
 IMPORT_COLUMNS = ("ip_address", "hostname", "location", "site", "asset_tag", "notes")
 IP_HEADER_ALIASES = ("ip_address", "ip", "ip address", "ipaddress", "address")
 

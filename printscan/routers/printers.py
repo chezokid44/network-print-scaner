@@ -9,7 +9,7 @@ from fastapi.responses import RedirectResponse, StreamingResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from ..ip_utils import IMPORT_COLUMNS, normalise_ip, parse_printer_csv
+from ..ip_utils import IMPORT_COLUMNS, ip_sort_key, normalise_ip, parse_printer_csv
 from ..models import (
     PRINTER_STATUSES,
     Printer,
@@ -59,24 +59,32 @@ def _filtered_query(q: str, status: str, site: str):
 
 @router.get("")
 def list_printers(request: Request, q: str = "", status: str = "", site: str = "",
-                  page: int = 1, user: User = Depends(current_user),
+                  page: int = 1, added: int | None = None, user: User = Depends(current_user),
                   session: Session = Depends(get_db)):
     stmt = _filtered_query(q, status, site)
-    total = session.scalar(select(func.count()).select_from(stmt.subquery()))
+    # Sort in numeric IP order (10.0.0.2 before 10.0.0.10). Databases sort the
+    # text column alphabetically, so sort the (at most a few thousand) ids here.
+    ids = [pid for pid, _ in sorted(
+        session.execute(stmt.with_only_columns(Printer.id, Printer.ip_address)).all(),
+        key=lambda row: ip_sort_key(row[1]),
+    )]
+    total = len(ids)
     pages = max(1, math.ceil(total / PAGE_SIZE))
+    if added in ids:
+        # Just added: open the page that shows it.
+        page = ids.index(added) // PAGE_SIZE + 1
     page = min(max(page, 1), pages)
-    printers = session.scalars(
-        stmt.options(selectinload(Printer.manufacturer))
-        .order_by(Printer.ip_address)
-        .offset((page - 1) * PAGE_SIZE)
-        .limit(PAGE_SIZE)
-    ).all()
+    page_ids = ids[(page - 1) * PAGE_SIZE: page * PAGE_SIZE]
+    by_id = {p.id: p for p in session.scalars(
+        select(Printer).options(selectinload(Printer.manufacturer)).where(Printer.id.in_(page_ids))
+    )} if page_ids else {}
+    printers = [by_id[i] for i in page_ids]
     sites = [s for s in session.scalars(
         select(Printer.site).where(Printer.site.is_not(None)).distinct().order_by(Printer.site)
     )]
     return render(request, "printers/list.html", user=user, printers=printers, total=total,
                   page=page, pages=pages, q=q, status=status, site=site, sites=sites,
-                  statuses=PRINTER_STATUSES)
+                  statuses=PRINTER_STATUSES, added=added)
 
 
 @router.get("/export.csv")
@@ -91,7 +99,7 @@ def export_csv(q: str = "", status: str = "", site: str = "",
     buf = io.StringIO()
     writer = csv.writer(buf)
     writer.writerow(columns)
-    for p in session.scalars(stmt.order_by(Printer.ip_address)):
+    for p in sorted(session.scalars(stmt), key=lambda p: ip_sort_key(p.ip_address)):
         writer.writerow([_csv_cell(v) for v in (
             p.ip_address, p.hostname, p.location, p.site, p.asset_tag,
             p.manufacturer.name if p.manufacturer else "", p.make_and_model,
@@ -159,7 +167,7 @@ def create_printer(
     session.add(printer)
     session.commit()
     flash(request, f"{ip} added. It will be scanned on the next scheduled run.", "success")
-    return RedirectResponse(f"/printers/{printer.id}", status_code=303)
+    return RedirectResponse(f"/printers?added={printer.id}", status_code=303)
 
 
 @router.get("/import")
