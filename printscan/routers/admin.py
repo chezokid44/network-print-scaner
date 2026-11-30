@@ -293,6 +293,8 @@ NUMERIC_SETTINGS = {
     "ping_timeout_seconds": ("Ping timeout (seconds)", 1, 10),
     "port_timeout_seconds": ("IPP / 9100 port timeout (seconds)", 1, 30),
     "scan_concurrency": ("Printers scanned at once", 1, 200),
+    "discovery_timeout_seconds": ("Subnet discovery port timeout (seconds)", 1, 10),
+    "discovery_concurrency": ("Subnet discovery connections at once", 1, 1024),
 }
 
 
@@ -319,6 +321,8 @@ async def save_snmp_settings(request: Request, user: User = Depends(require_admi
     errors = []
     new_values = {}
     for key, (label, lo, hi) in NUMERIC_SETTINGS.items():
+        if key not in data:
+            continue  # not on the submitted form: keep the saved value
         raw = _s(data, key)
         try:
             n = int(raw)

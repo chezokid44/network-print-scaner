@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "sites/_icons.html" import folder_icon %}
+{% block title %}Sites{% endblock %}
+{% block content %}
+<h1>Sites</h1>
+<p class="muted">Each site is a folder holding its printers. Dots: <span class="legend"><span class="dot online"></span> online <span class="dot partial"></span> partial <span class="dot failed"></span> error <span class="dot pending"></span> pending</span></p>
+{% if user.is_admin %}<p><a class="btn" href="/sites/new">Add site</a></p>{% endif %}
+<div class="folders">
+  {% for f in folders %}
+  <a class="folder" href="/sites/{{ f.site.id }}">
+    {{ folder_icon() }}
+    <span class="folder-name">{{ f.site.name }}</span>
+    <span class="muted">{{ f.total }} printer{{ '' if f.total == 1 else 's' }}{% if f.site.subnet_list() %} · {{ f.site.subnet_list()|length }} subnet{{ '' if f.site.subnet_list()|length == 1 else 's' }}{% endif %}</span>
+    {% if f.total %}<span class="folder-counts">
+      {% for s in ('online', 'partial', 'failed', 'pending') %}{% if f.counts[s] %}<span title="{{ labels[s] }}"><span class="dot {{ s }}"></span> {{ f.counts[s] }}</span>{% endif %}{% endfor %}
+    </span>{% endif %}
+  </a>
+  {% endfor %}
+  {% if unassigned_total %}
+  <a class="folder unassigned" href="/sites/none">
+    {{ folder_icon() }}
+    <span class="folder-name">No site</span>
+    <span class="muted">{{ unassigned_total }} printer{{ '' if unassigned_total == 1 else 's' }}</span>
+    <span class="folder-counts">
+      {% for s in ('online', 'partial', 'failed', 'pending') %}{% if unassigned[s] %}<span title="{{ labels[s] }}"><span class="dot {{ s }}"></span> {{ unassigned[s] }}</span>{% endif %}{% endfor %}
+    </span>
+  </a>
+  {% endif %}
+</div>
+{% if not folders and not unassigned_total %}
+<div class="card">No sites yet.{% if user.is_admin %} <a href="/sites/new">Add one</a> with its subnets, then discover its printers.{% endif %}</div>
+{% endif %}
+{% endblock %}

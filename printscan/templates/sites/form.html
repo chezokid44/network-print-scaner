@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit site' if site else 'Add site' }}{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>{{ 'Edit ' ~ site.name if site else 'Add a site' }}</h1>
+<form method="post" class="card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label for="name">Site name</label>
+  <input type="text" id="name" name="name" value="{{ form.name or '' }}" required maxlength="100" autofocus placeholder="HQ">
+  {% if site %}<p class="hint">Renaming moves all of this site's printers with it.</p>{% endif %}
+  <label for="description">Description</label>
+  <textarea id="description" name="description">{{ form.description or '' }}</textarea>
+  <label for="subnets">IP subnets</label>
+  <textarea id="subnets" name="subnets" placeholder="10.1.2.0/24&#10;10.1.3.0/24">{{ form.subnets or '' }}</textarea>
+  <p class="hint">One per line, IPv4, /20 or smaller (for example 10.1.2.0/24). Used by printer discovery.</p>
+  <div class="actions"><button>{{ 'Save' if site else 'Add site' }}</button>
+    <a href="{{ '/sites/' ~ site.id if site else '/sites' }}">Cancel</a></div>
+</form>
+{% endblock %}

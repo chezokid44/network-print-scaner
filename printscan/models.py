@@ -4,7 +4,8 @@ Portable across SQL Server, PostgreSQL, MySQL and SQLite: only bounded
 ``String`` columns are indexed or unique, enums are stored as short strings,
 and timestamps are naive UTC.
 
-Tables used now: users, manufacturers, app_settings, printers.
+Tables used now: users, manufacturers, app_settings, printers, sites,
+site_discovery_runs.
 Tables ready for the scan engine and reports (later steps): scan_jobs,
 scan_runs, scan_step_results, printer_supplies, printer_counters.
 """
@@ -142,6 +143,51 @@ class AppSetting(Base):
     value: Mapped[str | None] = mapped_column(Text)
     is_secret: Mapped[bool] = mapped_column(Boolean, default=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class Site(Base):
+    """A site, shown as a folder in the portal.
+
+    Printers belong to a site by name (``printers.site``) so existing
+    installs need no column change. ``subnets`` holds one CIDR per line, used
+    by admin-only subnet discovery.
+    """
+
+    __tablename__ = "sites"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(100), unique=True, index=True)
+    description: Mapped[str | None] = mapped_column(Text)
+    subnets: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+    def subnet_list(self) -> list[str]:
+        return [s.strip() for s in (self.subnets or "").splitlines() if s.strip()]
+
+
+DISCOVERY_RUNNING = "running"
+DISCOVERY_DONE = "done"
+DISCOVERY_FAILED = "failed"
+
+
+class SiteDiscoveryRun(Base):
+    """One admin-started sweep of a site's subnets for printers."""
+
+    __tablename__ = "site_discovery_runs"
+    __table_args__ = (Index("ix_discovery_site_time", "site_id", "started_at"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    site_id: Mapped[int] = mapped_column(ForeignKey("sites.id", ondelete="CASCADE"))
+    started_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime)
+    status: Mapped[str] = mapped_column(String(20), default=DISCOVERY_RUNNING)
+    triggered_by: Mapped[str | None] = mapped_column(String(100))
+    subnets: Mapped[str | None] = mapped_column(Text)
+    hosts_total: Mapped[int] = mapped_column(Integer, default=0)
+    found: Mapped[int] = mapped_column(Integer, default=0)
+    added: Mapped[int] = mapped_column(Integer, default=0)
+    message: Mapped[str | None] = mapped_column(Text)
 
 
 class Printer(Base):

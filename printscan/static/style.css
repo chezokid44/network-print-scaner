@@ -75,3 +75,35 @@ code { background: var(--bg); padding: .05rem .3rem; border-radius: 4px; }
 @media (max-width: 640px) { dl.props { grid-template-columns: 1fr; } }
 footer.foot { max-width: 1200px; margin: 0 auto; padding: 0 1rem 2rem; color: var(--muted); font-size: .8rem; }
 tr.just-added td { background: var(--ok-bg); }
+
+/* Sites as folders, printers with a status dot */
+.crumbs { margin: 0 0 .25rem; color: var(--muted); }
+.crumbs a { text-decoration: none; }
+.dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%;
+  background: var(--dot-pending); vertical-align: middle; }
+.dot.online { background: var(--dot-online); } .dot.partial { background: var(--dot-partial); }
+.dot.failed { background: var(--dot-failed); } .dot.pending { background: var(--dot-pending); }
+:root { --dot-online: #1e9e4a; --dot-partial: #e0b000; --dot-failed: #d93025; --dot-pending: #9aa0a6; }
+.legend { white-space: nowrap; margin-left: .5rem; }
+.legend .dot { margin-left: .5rem; }
+.folders, .printers-grid { display: grid; gap: 1rem; margin-bottom: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.printers-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.folder, .printer-tile { display: flex; flex-direction: column; align-items: center; gap: .2rem;
+  text-align: center; padding: 1rem .75rem; background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); border-radius: 8px; text-decoration: none; min-width: 0; }
+.folder:hover, .printer-tile:hover { border-color: var(--accent); }
+.folder-icon { width: 56px; height: 46px; fill: #e8b44a; }
+.folder.unassigned .folder-icon { fill: var(--dot-pending); }
+.folder-name { font-weight: 600; overflow-wrap: anywhere; }
+.folder-counts { display: flex; gap: .6rem; flex-wrap: wrap; justify-content: center;
+  font-size: .85rem; }
+.printer-icon { position: relative; display: inline-block; width: 52px; height: 52px; }
+.printer-icon svg { width: 100%; height: 100%; }
+.printer-icon .body { fill: var(--muted); } .printer-icon .paper { fill: var(--surface);
+  stroke: var(--muted); stroke-width: 1.5; } .printer-icon .led { fill: var(--surface); }
+.printer-icon .dot { position: absolute; right: -2px; bottom: 0; width: 15px; height: 15px;
+  border: 2px solid var(--surface); }
+.printer-tile .ip { font-weight: 600; }
+.printer-tile .small { font-size: .8rem; overflow-wrap: anywhere; }
+button:disabled { opacity: .6; cursor: default; }

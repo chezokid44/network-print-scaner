@@ -9,6 +9,20 @@ Versioning: patch (0.1.**1**) for fixes and small changes, minor
 (0.**2**.0) for each new plan step or feature, major (**1**.0.0) once it is
 in production use.
 
+## 0.3.0
+
+- Sites are shown as folders, each listing its printers in IP order. Printer
+  icons carry a status dot: green online, yellow partial, red error, grey
+  pending. Printers with no site sit in a "No site" folder, and a site name
+  typed on a printer becomes a folder automatically.
+- Site setup (admins): name, description and IPv4 subnets. Renaming a site
+  moves its printers; deleting one moves them to "No site".
+- Admin-only subnet discovery: checks every address in a site's subnets for
+  IPP (631) or raw print (9100), not ping, and adds responders under the site
+  as pending. Runs in the background with bounded concurrency; history shown
+  on the site page. New settings: discovery timeout and connections at once.
+- Shared TCP port probe for the upcoming scan engine.
+
 ## 0.2.0
 
 - Printer list and CSV export are sorted in numeric IP order

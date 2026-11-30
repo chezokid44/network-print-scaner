@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "sites/_icons.html" import printer_icon %}
+{% block title %}{{ site.name if site else 'No site' }}{% endblock %}
+{% block head %}{% if running %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="/sites">Sites</a> /</p>
+<h1>{{ site.name if site else 'No site' }}</h1>
+{% if site and site.description %}<p>{{ site.description }}</p>{% endif %}
+
+{% if site %}
+<div class="card">
+  <dl class="props">
+    <dt>Subnets</dt>
+    <dd>{% for s in site.subnet_list() %}<code>{{ s }}</code>{{ ' ' }}{% else %}<span class="muted">None set</span>{% endfor %}
+      {% if site.subnet_list() %}<span class="muted">({{ '{:,}'.format(host_count) }} addresses)</span>{% endif %}</dd>
+  </dl>
+  {% if user.is_admin %}
+  <div class="actions">
+    <a class="btn secondary" href="/sites/{{ site.id }}/edit">Edit site</a>
+    {% if site.subnet_list() %}
+    <form method="post" action="/sites/{{ site.id }}/discover">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button {% if running %}disabled{% endif %}>{{ 'Discovery running...' if running else 'Discover printers on subnets' }}</button>
+    </form>
+    {% endif %}
+  </div>
+  <p class="hint">Discovery checks every address for IPP (631) or raw print (9100) only, not ping, and adds anything that answers to this site as pending until the next scheduled scan.</p>
+  {% endif %}
+</div>
+{% endif %}
+
+<p class="muted">{{ printers|length }} printer{{ '' if printers|length == 1 else 's' }}, in IP address order
+  <span class="legend"><span class="dot online"></span> online <span class="dot partial"></span> partial <span class="dot failed"></span> error <span class="dot pending"></span> pending</span></p>
+<div class="printers-grid">
+  {% for p in printers %}
+  <a class="printer-tile" href="/printers/{{ p.id }}">
+    {{ printer_icon(p.status, labels) }}
+    <span class="ip">{{ p.ip_address }}</span>
+    <span class="muted small">{{ p.hostname or p.make_and_model or (p.manufacturer.name if p.manufacturer else '') or labels.get(p.status, p.status) }}</span>
+    {% if not p.enabled %}<span class="badge">disabled</span>{% endif %}
+  </a>
+  {% else %}
+  <div class="card">No printers in this folder yet.</div>
+  {% endfor %}
+</div>
+
+{% if runs %}
+<h2>Discovery history</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Started</th><th>By</th><th>Status</th><th>Addresses</th><th>Answered</th><th>Added</th><th>Result</th></tr></thead>
+  <tbody>
+  {% for r in runs %}
+    <tr><td>{{ r.started_at|dt }}</td><td>{{ r.triggered_by or '' }}</td>
+      <td><span class="badge {{ {'done': 'online', 'failed': 'failed'}.get(r.status, 'pending') }}">{{ r.status }}</span></td>
+      <td>{{ '{:,}'.format(r.hosts_total) }}</td><td>{{ r.found }}</td><td>{{ r.added }}</td>
+      <td>{{ r.message or '' }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endif %}
+
+{% if site and user.is_admin %}
+<form method="post" action="/sites/{{ site.id }}/delete" class="actions" onsubmit="return confirm('Delete this site? Its printers stay in the inventory under No site.')">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <button class="danger">Delete site</button>
+</form>
+{% endif %}
+{% endblock %}
