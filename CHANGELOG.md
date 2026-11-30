@@ -9,6 +9,11 @@ Versioning: patch (0.1.**1**) for fixes and small changes, minor
 (0.**2**.0) for each new plan step or feature, major (**1**.0.0) once it is
 in production use.
 
+## 0.1.2
+
+- Fix the test and release workflows: GitHub's checkout action can't fetch
+  this repository's SHA-256 history, so they check out with plain git.
+
 ## 0.1.1
 
 - Show the version in the portal footer.
