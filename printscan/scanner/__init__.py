@@ -1,1 +1,1 @@
-"""Network probing: shared port probes and subnet discovery."""
+"""Network probing, subnet discovery and the scan engine (see engine.py and pipeline.py)."""

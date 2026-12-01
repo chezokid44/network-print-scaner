@@ -25,29 +25,35 @@
     <dt>Serial</dt><dd>{{ printer.serial_number or '' }}</dd>
     <dt>MAC</dt><dd>{{ printer.mac_address or '' }}</dd>
     <dt>Firmware</dt><dd>{{ printer.firmware or '' }}</dd>
+    <dt>SNMP name</dt><dd>{{ printer.sys_name or '' }}</dd>
+    <dt>SNMP location</dt><dd>{{ printer.sys_location or '' }}</dd>
     <dt>Page count</dt><dd>{{ printer.total_page_count if printer.total_page_count is not none else '' }}</dd>
     <dt>Ping</dt><dd>{{ {True: 'OK', False: 'No reply', None: ''}[printer.ping_ok] }}</dd>
     <dt>IPP (631)</dt><dd>{{ {True: 'Open', False: 'Closed', None: ''}[printer.ipp_ok] }}</dd>
     <dt>Port 9100</dt><dd>{{ {True: 'Open', False: 'Closed', None: ''}[printer.port_9100_ok] }}</dd>
     <dt>SNMP</dt><dd>{{ printer.snmp_version or '' }}</dd>
     <dt>Last scan</dt><dd>{{ printer.last_scan_at|dt }}</dd>
+    <dt>Last reachable</dt><dd>{{ printer.last_success_at|dt }}</dd>
   </dl>
 </div>
 </div>
 {% if printer.supplies %}
 <h2>Supplies</h2>
-<div class="table-wrap"><table><thead><tr><th>Supply</th><th>Level</th></tr></thead><tbody>
-{% for s in printer.supplies %}<tr><td>{{ s.name }}</td><td>{{ s.percent ~ '%' if s.percent is not none else '' }}</td></tr>{% endfor %}
+<div class="table-wrap"><table><thead><tr><th>Supply</th><th>Type</th><th>Level</th></tr></thead><tbody>
+{% for s in printer.supplies %}<tr><td>{{ s.name }}</td><td>{{ s.supply_type or '' }}</td><td>{{ s.percent ~ '%' if s.percent is not none else 'Unknown' }}</td></tr>{% endfor %}
 </tbody></table></div>
 {% endif %}
 <h2>Recent scan steps</h2>
 {% if steps %}
 <div class="table-wrap"><table><thead><tr><th>When</th><th>Step</th><th>Result</th><th>Detail</th></tr></thead><tbody>
-{% for s in steps %}<tr><td>{{ s.created_at|dt }}</td><td>{{ s.step }}</td><td>{{ 'OK' if s.success else 'Failed' }}</td><td>{{ s.detail or '' }}</td></tr>{% endfor %}
+{% for s in steps %}<tr><td>{{ s.created_at|dt }}</td><td>{{ step_labels.get(s.step, s.step) }}</td><td>{{ 'OK' if s.success else 'Failed' }}</td><td>{{ s.detail or '' }}</td></tr>{% endfor %}
 </tbody></table></div>
 {% else %}<p class="muted">Not scanned yet.</p>{% endif %}
 <div class="actions">
-  {% if user.can_edit_printers %}<a class="btn" href="/printers/{{ printer.id }}/edit">Edit</a>{% endif %}
+  {% if user.can_edit_printers %}
+  <form method="post" action="/printers/{{ printer.id }}/scan">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button>Scan now</button></form>
+  <a class="btn" href="/printers/{{ printer.id }}/edit">Edit</a>{% endif %}
   {% if user.is_admin %}
   <form method="post" action="/printers/{{ printer.id }}/delete" onsubmit="return confirm('Remove {{ printer.ip_address }} from the inventory?')">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="danger">Delete</button></form>
