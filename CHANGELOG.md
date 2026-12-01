@@ -9,6 +9,15 @@ Versioning: patch (0.1.**1**) for fixes and small changes, minor
 (0.**2**.0) for each new plan step or feature, major (**1**.0.0) once it is
 in production use.
 
+## 0.3.1
+
+- Step 1 check: the test suite now also runs against real PostgreSQL, MySQL
+  and SQL Server servers on every pull request, not only SQLite. Set
+  `PRINTSCAN_TEST_DATABASE_URL` to run it locally against your own server.
+- Fix a SQL Server error when changing or disabling an admin user (the
+  "last admin" check used SQL that SQL Server rejects).
+- Releases: create the missing v0.1.1 release on the PR 2 merge commit.
+
 ## 0.3.0
 
 - Sites are shown as folders, each listing its printers in IP order. Printer

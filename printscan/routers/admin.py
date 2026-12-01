@@ -88,7 +88,8 @@ def _get_user(session: Session, user_id: int) -> User:
 
 def _other_active_admins(session: Session, target: User) -> int:
     return session.scalar(select(func.count()).select_from(User).where(
-        User.role == ROLE_ADMIN, User.is_active.is_(True), User.id != target.id))
+        # == True, not is_(True): SQL Server rejects "IS 1".
+        User.role == ROLE_ADMIN, User.is_active == True, User.id != target.id))  # noqa: E712
 
 
 @router.get("/users/{user_id}")
