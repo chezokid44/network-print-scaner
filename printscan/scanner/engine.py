@@ -123,7 +123,7 @@ def running_run(session: Session) -> ScanRun | None:
 def _target_query(printer_ids: list[int] | None):
     stmt = select(Printer.id, Printer.ip_address, Printer.manufacturer_id)
     if printer_ids is None:
-        return stmt.where(Printer.enabled.is_(True))
+        return stmt.where(Printer.enabled == True  # noqa: E712 (SQL Server rejects "IS 1"))
     return stmt.where(Printer.id.in_(printer_ids))
 
 

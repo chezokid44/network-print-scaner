@@ -101,7 +101,8 @@ def _scan(args) -> int:
                     printer_ids.append(pid)
             elif args.pending:
                 printer_ids = list(session.scalars(select(Printer.id).where(
-                    Printer.status == "pending", Printer.enabled.is_(True))))
+                    Printer.status == "pending",
+                    Printer.enabled == True)))  # noqa: E712 (SQL Server rejects "IS 1")
                 if not printer_ids:
                     print("No pending printers.")
                     return 0
