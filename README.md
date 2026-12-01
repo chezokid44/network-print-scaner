@@ -95,3 +95,9 @@ reported.
 pip install -e '.[dev]'
 pytest
 ```
+
+The suite uses SQLite by default. To run it against a real server, point
+`PRINTSCAN_TEST_DATABASE_URL` at an empty test database (its tables are dropped
+and recreated for each test), for example
+`postgresql+psycopg://user:pass@db01/printscan_test`. CI runs it against
+PostgreSQL, MySQL and SQL Server on every pull request.

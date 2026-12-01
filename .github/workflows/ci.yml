@@ -28,3 +28,89 @@ jobs:
           python-version: "3.12"
       - run: pip install -e '.[dev]'
       - run: pytest -q
+
+  # The installer offers four databases; run the whole suite against each
+  # real server, not just SQLite.
+  databases:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: postgres
+            extra: postgres
+            url: postgresql+psycopg://printscan:Test-pass-123@localhost:5432/printscan_test
+          - name: mysql
+            extra: mysql
+            url: mysql+pymysql://printscan:Test-pass-123@127.0.0.1:3306/printscan_test?charset=utf8mb4
+          - name: mssql
+            extra: mssql
+            url: mssql+pyodbc://sa:Test-pass-123@localhost:1433/printscan_test?driver=ODBC+Driver+18+for+SQL+Server&TrustServerCertificate=yes
+    name: test (${{ matrix.name }})
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: printscan
+          POSTGRES_PASSWORD: Test-pass-123
+          POSTGRES_DB: printscan_test
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U printscan" --health-interval 5s --health-retries 20
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: Test-pass-123
+          MYSQL_USER: printscan
+          MYSQL_PASSWORD: Test-pass-123
+          MYSQL_DATABASE: printscan_test
+        ports: ["3306:3306"]
+        options: --health-cmd "mysqladmin ping -h 127.0.0.1 -pTest-pass-123" --health-interval 5s --health-retries 30
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: Test-pass-123
+        ports: ["1433:1433"]
+    steps:
+      - name: Check out (SHA-256 repo)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          git -c http.extraheader="Authorization: basic $auth" fetch -q --depth=1 origin "$GITHUB_REF"
+          git checkout -q FETCH_HEAD
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev,${{ matrix.extra }}]"
+      - name: Install the SQL Server ODBC driver
+        if: matrix.name == 'mssql'
+        run: |
+          if ! odbcinst -q -d 2>/dev/null | grep -q "ODBC Driver 18 for SQL Server"; then
+            curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | sudo gpg --dearmor -o /usr/share/keyrings/microsoft-prod.gpg
+            echo "deb [arch=amd64 signed-by=/usr/share/keyrings/microsoft-prod.gpg] https://packages.microsoft.com/ubuntu/$(lsb_release -rs)/prod $(lsb_release -cs) main" | sudo tee /etc/apt/sources.list.d/mssql-release.list
+            sudo apt-get update -q
+            sudo ACCEPT_EULA=Y apt-get install -y -q msodbcsql18
+          fi
+      - name: Create the SQL Server test database
+        if: matrix.name == 'mssql'
+        run: |
+          python - <<'PY'
+          import time, pyodbc
+          conn_str = ("DRIVER={ODBC Driver 18 for SQL Server};SERVER=localhost,1433;"
+                      "UID=sa;PWD=Test-pass-123;TrustServerCertificate=yes")
+          for attempt in range(60):
+              try:
+                  conn = pyodbc.connect(conn_str, autocommit=True, timeout=5)
+                  break
+              except pyodbc.Error:
+                  time.sleep(2)
+          else:
+              raise SystemExit("SQL Server did not start")
+          conn.execute("IF DB_ID('printscan_test') IS NULL CREATE DATABASE printscan_test")
+          PY
+      - run: pytest -q
+        env:
+          PRINTSCAN_TEST_DATABASE_URL: ${{ matrix.url }}

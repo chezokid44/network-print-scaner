@@ -24,6 +24,17 @@ jobs:
           git -c http.extraheader="Authorization: basic $auth" fetch -q --depth=1 origin "$GITHUB_REF"
           git checkout -q FETCH_HEAD
           git log -1 --oneline
+      # v0.1.1 (PR 2) merged while the release workflow was still broken, so it
+      # was never released. Create it on its merge commit if it is missing.
+      - name: Backfill v0.1.1 release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view v0.1.1 >/dev/null 2>&1; then echo "v0.1.1 exists"; exit 0; fi
+          awk '$0 == "## 0.1.1" {on=1; next} /^## / {on=0} on' CHANGELOG.md > early-notes.md
+          gh release create v0.1.1 --target dd7b57b228eb78c12a6b8ad975d33fc61506ec2fe44571544ba2c64dab56ddf1 \
+            --title v0.1.1 --notes-file early-notes.md
       - name: Read version
         id: v
         run: |

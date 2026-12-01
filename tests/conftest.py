@@ -1,13 +1,21 @@
+import os
 import re
 
 import pytest
+from sqlalchemy import make_url
 from fastapi.testclient import TestClient
 
 from printscan import security
 from printscan.config import load_config
-from printscan.database import build_url, db
+from printscan.database import build_url, db, make_engine
 from printscan.install import install
 from printscan.main import create_app
+from printscan.models import Base
+
+# Set to a SQLAlchemy URL (e.g. postgresql+psycopg://user:pw@host/printscan_test)
+# to run the suite against a real server instead of SQLite. The database must
+# exist; every test drops and recreates the tables in it.
+TEST_DATABASE_URL = os.environ.get("PRINTSCAN_TEST_DATABASE_URL", "").strip()
 
 ADMIN_PASSWORD = "admin-password-123"
 
@@ -28,10 +36,21 @@ def fresh_client():
         yield client
 
 
+def _db_type(url: str) -> str:
+    backend = make_url(url).get_backend_name()
+    return {"postgresql": "postgres", "mysql": "mysql", "mssql": "mssql"}.get(backend, "sqlite")
+
+
 @pytest.fixture
 def app(tmp_path):
-    url = build_url("sqlite", sqlite_path=str(tmp_path / "test.db"))
-    install(url, "sqlite", "admin", ADMIN_PASSWORD)
+    if TEST_DATABASE_URL:
+        engine = make_engine(TEST_DATABASE_URL)
+        Base.metadata.drop_all(engine)
+        engine.dispose()
+        install(TEST_DATABASE_URL, _db_type(TEST_DATABASE_URL), "admin", ADMIN_PASSWORD)
+    else:
+        url = build_url("sqlite", sqlite_path=str(tmp_path / "test.db"))
+        install(url, "sqlite", "admin", ADMIN_PASSWORD)
     return create_app(load_config())
 
 
