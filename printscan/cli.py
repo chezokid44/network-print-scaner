@@ -1,4 +1,5 @@
-"""Command line: ``printscan serve``, ``printscan init`` (headless install), ``printscan create-user``."""
+"""Command line: ``printscan serve``, ``printscan init`` (headless install),
+``printscan create-user`` and ``printscan scan``."""
 
 from __future__ import annotations
 
@@ -72,6 +73,54 @@ def _create_user(args) -> int:
     return 0
 
 
+def _scan(args) -> int:
+    from .database import db
+    from .ip_utils import normalise_ip
+    from .models import Printer, ScanRun
+    from .scanner import engine
+
+    cfg = load_config()
+    if cfg is None:
+        print("Not installed yet. Run printscan init or open /setup first.", file=sys.stderr)
+        return 1
+    db.configure(cfg.database_url)
+    try:
+        with db.SessionLocal() as session:
+            printer_ids = None
+            if args.ip:
+                printer_ids = []
+                for raw in args.ip:
+                    try:
+                        ip = normalise_ip(raw)
+                    except ValueError:
+                        ip = raw.strip()
+                    pid = session.scalar(select(Printer.id).where(Printer.ip_address == ip))
+                    if pid is None:
+                        print(f"{raw} is not in the inventory.", file=sys.stderr)
+                        return 1
+                    printer_ids.append(pid)
+            elif args.pending:
+                printer_ids = list(session.scalars(select(Printer.id).where(
+                    Printer.status == "pending", Printer.enabled.is_(True))))
+                if not printer_ids:
+                    print("No pending printers.")
+                    return 0
+            try:
+                run = engine.create_run(session, "command line", printer_ids)
+            except engine.ScanBusy as exc:
+                print(exc, file=sys.stderr)
+                return 1
+            run_id, total = run.id, run.printers_total
+        print(f"Scanning {total} printer{'s' if total != 1 else ''}...", flush=True)
+        engine.execute_run(run_id, cfg.encryption_key, printer_ids)
+        with db.SessionLocal() as session:
+            run = session.get(ScanRun, run_id)
+            print(run.message)
+            return 0 if run.status == engine.RUN_DONE else 1
+    finally:
+        db.dispose()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="printscan")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -101,6 +150,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--role", choices=ROLES, default="admin")
     p.add_argument("--password")
     p.set_defaults(func=_create_user)
+
+    p = sub.add_parser("scan", help="Scan printers now (all enabled printers by default)")
+    group = p.add_mutually_exclusive_group()
+    group.add_argument("--ip", action="append", help="Scan only this IP (repeatable)")
+    group.add_argument("--pending", action="store_true",
+                       help="Scan only printers not scanned yet")
+    p.set_defaults(func=_scan)
 
     args = parser.parse_args(argv)
     return args.func(args)

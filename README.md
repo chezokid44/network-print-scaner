@@ -1,8 +1,7 @@
 # Printer Inventory (network printer scanner)
 
 A web portal where engineers add printer IP addresses and everyone can see and
-report on the printer estate. A scheduled scanner (next step) checks each
-printer in this order:
+report on the printer estate. The scanner checks each printer in this order:
 
 1. **Ping.** A failed ping is logged but does not stop the scan, since many
    printers ignore ping.
@@ -11,6 +10,10 @@ printer in this order:
 3. **Identify and query.** Read the manufacturer over IPP, try **SNMP v3** with
    that manufacturer's settings, fall back to **SNMP v2c**, and if both fail
    collect what IPP can provide.
+
+Each step's result and reason is saved and shown on the printer page. Status:
+**online** (SNMP worked), **partial** (reachable, IPP details only),
+**failed** (neither 631 nor 9100 answered), **pending** (not scanned yet).
 
 Each part of the scan has its own schedule (e.g. reachability every 15 minutes,
 SNMP inventory once a day). Sized for up to about 1,000 printers.
@@ -40,8 +43,30 @@ SNMP inventory once a day). Sized for up to about 1,000 printers.
   settings), so a /24 takes a few seconds. The port probe it uses
   (`printscan/scanner/probe.py`) is shared with the scan engine.
 
-The scan engine and reports come in later steps; the tables for scan runs,
-per-step results, supplies and page counters are already in place.
+- **Scan engine** (`printscan/scanner/`): ping, IPP/9100 port check, IPP
+  Get-Printer-Attributes, SNMP v3 then v2c (pysnmp). Collects make and model,
+  serial, MAC, firmware, SNMP name and location, page count (kept as history)
+  and supply levels. Printers are scanned in parallel (the "printers scanned
+  at once" setting, default 50). Step history is kept for 30 days by default.
+- **Running scans:** the **Scans** page shows run history; admins can scan
+  every enabled printer now, and engineers can **Scan now** a single printer.
+  From the server, `printscan scan` scans all enabled printers
+  (`--ip 10.0.0.5` for one, `--pending` for printers not scanned yet).
+
+Built-in scheduling of each scan part (step 3) and reports (step 4) are still
+to come. Until then, run `printscan scan` from cron or Windows Task Scheduler
+in the install folder, for example every 15 minutes.
+
+### Scanner notes
+
+- Ping uses the system `ping` command, so no admin rights are needed.
+- IPP is read over HTTP on port 631, then HTTPS if the printer insists on TLS.
+  Printer certificates are self-signed, so they are not verified; the request
+  only reads status information. Proxy settings in the environment are
+  ignored for printer traffic.
+- SNMP uses UDP 161. v3 supports MD5/SHA/SHA-2 auth and DES/3DES/AES privacy.
+  A wrong v3 privacy password usually shows as "no SNMP v3 reply", because
+  printers silently drop packets they can't decrypt.
 
 ## Install
 

@@ -16,7 +16,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from . import __version__
 from .config import AppConfig, config_path, load_config
 from .database import create_schema, db
-from .routers import admin, auth, dashboard, printers, setup, sites
+from .routers import admin, auth, dashboard, printers, scans, setup, sites
 from .web import LoginRequired, render
 
 log = logging.getLogger("printscan")
@@ -90,6 +90,7 @@ def create_app(config: AppConfig | None = None, *, load_from_disk: bool = True) 
     app.include_router(setup.router)
     app.include_router(auth.router)
     app.include_router(dashboard.router)
+    app.include_router(scans.router)
     app.include_router(printers.router)
     app.include_router(sites.router)
     app.include_router(admin.router)

@@ -24,6 +24,15 @@ def _fmt_dt(value) -> str:
 
 templates.env.filters["dt"] = _fmt_dt
 templates.env.globals["app_version"] = __version__
+templates.env.globals["step_labels"] = {
+    "ping": "1. Ping",
+    "ipp_port": "2. IPP port 631",
+    "port_9100": "2. Port 9100",
+    "manufacturer": "3. Manufacturer (IPP)",
+    "snmp_v3": "3. SNMP v3",
+    "snmp_v2": "3. SNMP v2c",
+    "ipp_details": "3. IPP details",
+}
 
 
 class LoginRequired(Exception):

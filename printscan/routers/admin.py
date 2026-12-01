@@ -293,9 +293,11 @@ NUMERIC_SETTINGS = {
     "snmp_retries": ("SNMP retries", 0, 5),
     "ping_timeout_seconds": ("Ping timeout (seconds)", 1, 10),
     "port_timeout_seconds": ("IPP / 9100 port timeout (seconds)", 1, 30),
+    "ipp_timeout_seconds": ("IPP details request timeout (seconds)", 1, 60),
     "scan_concurrency": ("Printers scanned at once", 1, 200),
     "discovery_timeout_seconds": ("Subnet discovery port timeout (seconds)", 1, 10),
     "discovery_concurrency": ("Subnet discovery connections at once", 1, 1024),
+    "scan_history_days": ("Keep scan step history for (days)", 1, 365),
 }
 
 

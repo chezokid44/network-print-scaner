@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Scans{% endblock %}
+{% block content %}
+<h1>Scans</h1>
+<p class="hint">Each printer is checked in order: ping (a failed ping never stops the check), then IPP (631) and port 9100 (if neither answers the printer is marked failed), then the make is read over IPP and SNMP v3 is tried with that make's settings, falling back to SNMP v2c and, if both fail, to whatever IPP provides.</p>
+{% if user.is_admin %}
+<form method="post" action="/scans/run" class="actions">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <button>Scan all printers now</button>
+</form>
+{% endif %}
+{% if runs %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Started</th><th>By</th><th>Status</th><th>Printers</th><th>Reachable</th><th>Failed</th><th>Result</th></tr></thead>
+  <tbody>
+  {% for r in runs %}
+    <tr><td>{{ r.started_at|dt }}</td><td>{{ r.triggered_by or '' }}</td>
+      <td><span class="badge {{ {'done': 'online', 'running': 'pending', 'failed': 'failed'}.get(r.status, '') }}">{{ r.status }}</span></td>
+      <td>{{ r.printers_total }}</td><td>{{ r.printers_ok }}</td><td>{{ r.printers_failed }}</td>
+      <td class="muted">{{ r.message or ('In progress: ' ~ (r.printers_ok + r.printers_failed) ~ ' of ' ~ r.printers_total ~ ' done' if r.status == 'running' else '') }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+<div class="card">No scans yet.{% if user.is_admin %} Use <strong>Scan all printers now</strong>, or run <code>printscan scan</code> on the server.{% endif %}</div>
+{% endif %}
+{% endblock %}

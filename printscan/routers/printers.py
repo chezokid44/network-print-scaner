@@ -227,7 +227,7 @@ def printer_detail(request: Request, printer_id: int, user: User = Depends(curre
     steps = session.scalars(
         select(ScanStepResult)
         .where(ScanStepResult.printer_id == printer.id)
-        .order_by(ScanStepResult.created_at.desc(), ScanStepResult.id.desc())
+        .order_by(ScanStepResult.created_at.desc(), ScanStepResult.id.asc())
         .limit(25)
     ).all()
     return render(request, "printers/detail.html", user=user, printer=printer, steps=steps)

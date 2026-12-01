@@ -25,8 +25,8 @@ DEFAULT_MANUFACTURERS: dict[str, str] = {
 }
 
 # Each scan part has its own schedule so cheap checks can run often and
-# heavier SNMP inventory only once a day. The scan engine (next step) reads
-# these rows.
+# heavier SNMP inventory only once a day. The scheduler (step 3) reads these
+# rows; the scan engine itself is in printscan/scanner/engine.py.
 DEFAULT_SCAN_JOBS: list[dict] = [
     {
         "key": "reachability",
@@ -65,6 +65,8 @@ DEFAULT_SETTINGS: dict[str, tuple[str | None, bool]] = {
     "snmp_retries": ("1", False),
     "ping_timeout_seconds": ("1", False),
     "port_timeout_seconds": ("2", False),
+    "ipp_timeout_seconds": ("5", False),
+    "scan_history_days": ("30", False),
     "scan_concurrency": ("50", False),
     "discovery_timeout_seconds": ("1", False),
     "discovery_concurrency": ("256", False),

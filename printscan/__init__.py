@@ -2,4 +2,4 @@
 
 # Bump on every change merged to main (see CHANGELOG.md). A merge to main
 # tags vX.Y.Z and publishes a GitHub release automatically.
-__version__ = "0.3.1"
+__version__ = "0.4.0"

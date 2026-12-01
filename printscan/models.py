@@ -4,10 +4,10 @@ Portable across SQL Server, PostgreSQL, MySQL and SQLite: only bounded
 ``String`` columns are indexed or unique, enums are stored as short strings,
 and timestamps are naive UTC.
 
-Tables used now: users, manufacturers, app_settings, printers, sites,
-site_discovery_runs.
-Tables ready for the scan engine and reports (later steps): scan_jobs,
-scan_runs, scan_step_results, printer_supplies, printer_counters.
+Tables: users, manufacturers, app_settings, printers, sites,
+site_discovery_runs, and for the scan engine scan_runs, scan_step_results,
+printer_supplies and printer_counters. scan_jobs holds the per-part
+schedules the step 3 scheduler will use.
 """
 
 from __future__ import annotations

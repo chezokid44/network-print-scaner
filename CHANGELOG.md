@@ -9,6 +9,31 @@ Versioning: patch (0.1.**1**) for fixes and small changes, minor
 (0.**2**.0) for each new plan step or feature, major (**1**.0.0) once it is
 in production use.
 
+## 0.4.0
+
+- Step 2, the scan engine. Each printer is checked in this order:
+  1. Ping. A failed ping is logged and the scan carries on.
+  2. IPP (631) and raw print (9100). If neither answers, the printer is
+     marked failed with the reason for each port.
+  3. Read the make over IPP and match it to a manufacturer, try SNMP v3 with
+     that manufacturer's settings, fall back to SNMP v2c (the manufacturer's
+     community, else the global one), and if both fail keep what IPP gives
+     (model, serial, firmware, page count, supply levels) and mark the
+     printer partial.
+- Every step is saved with its result and reason (for example "SNMP v3 auth
+  password or protocol is wrong") and shown on the printer page.
+- SNMP collects model, serial, MAC, firmware, SNMP name and location, page
+  count and supply levels using standard MIBs. Page counts are kept as
+  history for the reports step.
+- New Scans page: run history for everyone and "Scan all printers now" for
+  admins. Engineers and admins get "Scan now" on each printer.
+- `printscan scan` runs a scan from the command line (all enabled printers,
+  `--ip` for one, `--pending` for new ones), for cron or Task Scheduler until
+  the built-in scheduler arrives in step 3.
+- New settings: IPP details timeout (default 5 s) and how long scan step
+  history is kept (default 30 days).
+- New dependencies: `pysnmp` and `httpx`.
+
 ## 0.3.1
 
 - Step 1 check: the test suite now also runs against real PostgreSQL, MySQL
