@@ -7,7 +7,7 @@ and timestamps are naive UTC.
 Tables: users, manufacturers, app_settings, printers, sites,
 site_discovery_runs, and for the scan engine scan_runs, scan_step_results,
 printer_supplies and printer_counters. scan_jobs holds the per-part
-schedules the step 3 scheduler will use.
+schedules that ``scanner/scheduler.py`` runs.
 """
 
 from __future__ import annotations
@@ -46,6 +46,14 @@ STATUS_ONLINE = "online"        # SNMP data collected
 STATUS_PARTIAL = "partial"      # reachable, only IPP details collected
 STATUS_FAILED = "failed"        # neither IPP (631) nor 9100 answered
 PRINTER_STATUSES = (STATUS_PENDING, STATUS_ONLINE, STATUS_PARTIAL, STATUS_FAILED)
+
+# --- Scheduled scan jobs (scan_jobs.key) -------------------------------------
+
+JOB_REACHABILITY = "reachability"   # ping + IPP/9100; full scan for pending/failed printers
+JOB_INVENTORY = "inventory"         # the whole scan
+JOB_SUPPLIES = "supplies"           # supply levels only
+JOB_COUNTERS = "counters"           # page counters only
+SCAN_JOB_KEYS = (JOB_REACHABILITY, JOB_INVENTORY, JOB_SUPPLIES, JOB_COUNTERS)
 
 # --- Scan steps, in pipeline order ------------------------------------------
 
@@ -276,7 +284,8 @@ class ScanStepResult(Base):
     __table_args__ = (Index("ix_step_printer_time", "printer_id", "created_at"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    run_id: Mapped[int | None] = mapped_column(ForeignKey("scan_runs.id", ondelete="CASCADE"))
+    run_id: Mapped[int | None] = mapped_column(ForeignKey("scan_runs.id", ondelete="CASCADE"),
+                                               index=True)
     printer_id: Mapped[int] = mapped_column(ForeignKey("printers.id", ondelete="CASCADE"))
     step: Mapped[str] = mapped_column(String(30))
     success: Mapped[bool] = mapped_column(Boolean)

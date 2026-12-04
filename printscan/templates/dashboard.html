@@ -28,12 +28,12 @@
 
 <h2>Scan schedule</h2>
 <div class="table-wrap"><table>
-  <thead><tr><th>Part</th><th>Every</th><th>Enabled</th><th>Last run</th></tr></thead>
+  <thead><tr><th>Part</th><th>Every</th><th>Enabled</th><th>Last run</th><th>Next run</th></tr></thead>
   <tbody>
   {% for j in jobs %}
-    <tr><td>{{ j.name }}</td><td>{{ j.interval_minutes }} min</td><td>{{ 'Yes' if j.enabled else 'No' }}</td><td>{{ j.last_run_at|dt }}</td></tr>
+    <tr><td>{{ j.name }}</td><td>{{ j.interval_minutes }} min</td><td>{{ 'Yes' if j.enabled else 'No' }}</td><td>{{ j.last_run_at|dt }}</td><td>{% if not j.enabled %}Off{% elif j.next_run_at %}{{ j.next_run_at|dt }}{% else %}Soon{% endif %}</td></tr>
   {% endfor %}
   </tbody>
 </table></div>
-<p class="hint">New printers wait as pending until the next scan. Admins can scan everything now from <a href="/scans">Scans</a>; built-in scheduling of each part arrives in the next step.</p>
+<p class="hint">New printers stay pending until the next reachability check, which gives them the full scan. Admins can change the schedules or run a part now under <a href="/admin/schedules">Schedules</a>, and scan everything from <a href="/scans">Scans</a>.</p>
 {% endblock %}

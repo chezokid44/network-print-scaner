@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -23,15 +24,33 @@ log = logging.getLogger("printscan")
 
 STATIC_DIR = Path(__file__).parent / "static"
 SETUP_EXEMPT_PREFIXES = ("/setup", "/static", "/healthz")
+# Set by ``printscan serve`` (unless --no-scheduler) so the portal runs the
+# scan schedules in a background thread. Tests and other hosts leave it unset.
+SCHEDULER_ENV = "PRINTSCAN_SCHEDULER"
 
 
-def create_app(config: AppConfig | None = None, *, load_from_disk: bool = True) -> FastAPI:
+def create_app(config: AppConfig | None = None, *, load_from_disk: bool = True,
+               run_scheduler: bool | None = None) -> FastAPI:
     if config is None and load_from_disk:
         config = load_config()
+    if run_scheduler is None:
+        run_scheduler = os.environ.get(SCHEDULER_ENV) == "1"
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        scheduler = None
+        if run_scheduler:
+            from .scanner.scheduler import Scheduler
+
+            # Reads the config each time, so it starts working once the setup
+            # wizard has installed the app.
+            scheduler = Scheduler(lambda: app.state.config.encryption_key
+                                  if app.state.config else None)
+            scheduler.start()
+        app.state.scheduler = scheduler
         yield
+        if scheduler is not None:
+            scheduler.stop()
         db.dispose()
 
     app = FastAPI(title="Printer Inventory", version=__version__, lifespan=lifespan,

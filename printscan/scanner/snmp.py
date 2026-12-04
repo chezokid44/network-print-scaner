@@ -68,6 +68,12 @@ SUPPLY_TYPES = {3: "toner", 4: "waste toner", 5: "ink", 6: "ink", 7: "waste ink"
                 21: "toner", 22: "fuser"}
 
 
+# What ``query`` reads beyond the system group, model, serial and page count.
+READ_ALL = "all"            # plus MAC address and supply levels
+READ_SUPPLIES = "supplies"  # plus supply levels
+READ_COUNTERS = "counters"  # nothing more
+
+
 class SnmpError(Exception):
     pass
 
@@ -206,8 +212,9 @@ def _error_text(error_indication, version: str) -> str:
 
 
 async def query(ip: str, auth: V3Credentials | str, timeout: float, retries: int,
-                port: int = 161) -> SnmpInfo:
-    """Read inventory from ``ip``. ``auth`` is v3 credentials or a v2c community."""
+                port: int = 161, what: str = READ_ALL) -> SnmpInfo:
+    """Read inventory from ``ip``. ``auth`` is v3 credentials or a v2c community.
+    ``what`` skips the MAC and supply table walks a job doesn't need."""
     start = time.monotonic()
     if isinstance(auth, V3Credentials):
         auth_data = usm_user(auth)
@@ -255,8 +262,10 @@ async def query(ip: str, auth: V3Credentials | str, timeout: float, retries: int
         count = _int(values.get(PRT_LIFE_COUNT))
         info.page_count = count if count is not None and count >= 0 else None
 
-        info.mac_address = await _first_mac(engine, auth_data, target, context)
-        info.supplies = await _supplies(engine, auth_data, target, context)
+        if what == READ_ALL:
+            info.mac_address = await _first_mac(engine, auth_data, target, context)
+        if what in (READ_ALL, READ_SUPPLIES):
+            info.supplies = await _supplies(engine, auth_data, target, context)
         info.duration_ms = int((time.monotonic() - start) * 1000)
         return info
     finally:
