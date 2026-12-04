@@ -18,7 +18,7 @@ Each step's result and reason is saved and shown on the printer page. Status:
 Each part of the scan has its own schedule (e.g. reachability every 15 minutes,
 SNMP inventory once a day). Sized for up to about 1,000 printers.
 
-## What's in this first step
+## What's built so far
 
 - Python, FastAPI and SQLAlchemy.
 - **Database choice at install:** SQL Server, PostgreSQL, MySQL/MariaDB or SQLite.
@@ -53,9 +53,32 @@ SNMP inventory once a day). Sized for up to about 1,000 printers.
   From the server, `printscan scan` scans all enabled printers
   (`--ip 10.0.0.5` for one, `--pending` for printers not scanned yet).
 
-Built-in scheduling of each scan part (step 3) and reports (step 4) are still
-to come. Until then, run `printscan scan` from cron or Windows Task Scheduler
-in the install folder, for example every 15 minutes.
+- **Scan schedules** (step 3, `printscan/scanner/scheduler.py`): each part
+  of the scan runs on its own interval, set by admins under **Schedules**:
+
+  | Part | Default | What it does |
+  |---|---|---|
+  | Reachability check | 15 min | Ping, then IPP (631) / 9100. Marks printers failed if neither port answers. New (pending) and failed printers get the whole scan, so an IP an engineer adds is scanned within 15 minutes. |
+  | Identify and SNMP inventory | daily | The whole scan: IPP make, SNMP v3, SNMP v2c, IPP fallback. |
+  | Supply levels | hourly | IPP/9100 check, then the step 3 order reading only supply levels. Online and partial printers only. |
+  | Page counters | daily | The same, reading only the page count (kept as history for reports). |
+
+  Only one scan runs at a time; a part that comes due while another is
+  running starts when it finishes. The Schedules page shows each part's last
+  and next run and last result, has **Run now** for each part, and warns if
+  the scheduler has stopped checking in.
+- **Where the scheduler runs:** `printscan serve` runs it inside the portal
+  (checks every 30 seconds). Alternatives: `printscan serve --no-scheduler`
+  plus `printscan scheduler` as its own service, or `printscan scan --due`
+  every few minutes from cron / Windows Task Scheduler. Running more than one
+  is safe: each due part is claimed by one process only.
+  `printscan scan --job supplies` (or `reachability`, `inventory`,
+  `counters`) runs one part now.
+- A run that stops saving results for 15 minutes (for example because the
+  server restarted mid-scan) is marked interrupted so it no longer blocks
+  the schedule.
+
+Reports (step 4) are still to come.
 
 ### Scanner notes
 

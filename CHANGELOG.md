@@ -9,6 +9,31 @@ Versioning: patch (0.1.**1**) for fixes and small changes, minor
 (0.**2**.0) for each new plan step or feature, major (**1**.0.0) once it is
 in production use.
 
+## 0.5.0
+
+- Step 3, per-job scan schedules. The portal now runs each part of the scan
+  on its own interval (set under Schedules):
+  - Reachability check (default every 15 minutes): ping, then IPP (631) and
+    9100; printers where neither answers are marked failed with the reason.
+    New and failed printers get the full scan, so a newly added IP is scanned
+    on the next run.
+  - Identify and SNMP inventory (daily): the full scan.
+  - Supply levels (hourly) and page counters (daily): the IPP/9100 check and
+    then IPP make, SNMP v3, SNMP v2c, IPP, reading only supplies or the page
+    count, for printers that are online or partial. They never change a
+    printer's status.
+- Only one scan runs at a time; due parts queue behind a running scan.
+- Schedules page: next run, last result, **Run now** per part, and a warning
+  if the scheduler has stopped checking in. The dashboard shows the next run
+  and the Scans page shows which part each run was.
+- `printscan serve` runs the scheduler (`--no-scheduler` to turn it off).
+  New `printscan scheduler` runs it on its own, `printscan scan --due` runs
+  whatever is due once (for cron), and `printscan scan --job <part>` runs
+  one part now. Several schedulers are safe together.
+- A scan that stops saving results for 15 minutes (e.g. a restart mid-scan)
+  is marked interrupted instead of blocking scans for 6 hours.
+- New index on `scan_step_results.run_id`, added automatically on start.
+
 ## 0.4.0
 
 - Step 2, the scan engine. Each printer is checked in this order:

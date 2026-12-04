@@ -1,10 +1,12 @@
 """Command line: ``printscan serve``, ``printscan init`` (headless install),
-``printscan create-user`` and ``printscan scan``."""
+``printscan create-user``, ``printscan scan`` and ``printscan scheduler``."""
 
 from __future__ import annotations
 
 import argparse
 import getpass
+import logging
+import os
 import sys
 
 from sqlalchemy import select
@@ -20,6 +22,9 @@ from .security import hash_password, password_problem
 def _serve(args) -> int:
     import uvicorn
 
+    from .main import SCHEDULER_ENV
+
+    os.environ[SCHEDULER_ENV] = "0" if args.no_scheduler else "1"
     uvicorn.run("printscan.main:create_app", factory=True, host=args.host, port=args.port)
     return 0
 
@@ -76,8 +81,8 @@ def _create_user(args) -> int:
 def _scan(args) -> int:
     from .database import db
     from .ip_utils import normalise_ip
-    from .models import Printer, ScanRun
-    from .scanner import engine
+    from .models import Printer, ScanJob, ScanRun
+    from .scanner import engine, scheduler
 
     cfg = load_config()
     if cfg is None:
@@ -85,8 +90,23 @@ def _scan(args) -> int:
         return 1
     db.configure(cfg.database_url)
     try:
+        if args.due:
+            run_ids = scheduler.run_due(cfg.encryption_key)
+            with db.SessionLocal() as session:
+                for run_id in run_ids:
+                    run = session.get(ScanRun, run_id)
+                    print(f"{run.job.name if run.job else 'Scan'}: {run.message}")
+            if not run_ids:
+                print("No scan parts are due.")
+            return 0
         with db.SessionLocal() as session:
             printer_ids = None
+            job = None
+            if args.job:
+                job = session.scalar(select(ScanJob).where(ScanJob.key == args.job))
+                if job is None:
+                    print(f"No scan part called {args.job}.", file=sys.stderr)
+                    return 1
             if args.ip:
                 printer_ids = []
                 for raw in args.ip:
@@ -107,7 +127,7 @@ def _scan(args) -> int:
                     print("No pending printers.")
                     return 0
             try:
-                run = engine.create_run(session, "command line", printer_ids)
+                run = engine.create_run(session, "command line", printer_ids, job=job)
             except engine.ScanBusy as exc:
                 print(exc, file=sys.stderr)
                 return 1
@@ -122,13 +142,38 @@ def _scan(args) -> int:
         db.dispose()
 
 
+def _scheduler(args) -> int:
+    from .database import db
+    from .scanner.scheduler import Scheduler
+
+    cfg = load_config()
+    if cfg is None:
+        print("Not installed yet. Run printscan init or open /setup first.", file=sys.stderr)
+        return 1
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+    db.configure(cfg.database_url)
+    print("Running scan schedules. Press Ctrl+C to stop.", flush=True)
+    try:
+        Scheduler(lambda: cfg.encryption_key).run_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        db.dispose()
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
+    from .models import SCAN_JOB_KEYS
+
     parser = argparse.ArgumentParser(prog="printscan")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("serve", help="Run the web portal")
     p.add_argument("--host", default="0.0.0.0")
     p.add_argument("--port", type=int, default=8000)
+    p.add_argument("--no-scheduler", action="store_true",
+                   help="Don't run the scan schedules in the portal (use when "
+                        "printscan scheduler runs as its own service)")
     p.set_defaults(func=_serve)
 
     p = sub.add_parser("init", help="Install without the web wizard")
@@ -157,7 +202,14 @@ def main(argv: list[str] | None = None) -> int:
     group.add_argument("--ip", action="append", help="Scan only this IP (repeatable)")
     group.add_argument("--pending", action="store_true",
                        help="Scan only printers not scanned yet")
+    group.add_argument("--due", action="store_true",
+                       help="Run the scan parts whose schedule is due, then exit (for cron)")
+    p.add_argument("--job", choices=SCAN_JOB_KEYS,
+                   help="Run only this part of the scan (default: the whole scan)")
     p.set_defaults(func=_scan)
+
+    p = sub.add_parser("scheduler", help="Run the scan schedules without the web portal")
+    p.set_defaults(func=_scheduler)
 
     args = parser.parse_args(argv)
     return args.func(args)

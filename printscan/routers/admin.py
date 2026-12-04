@@ -17,8 +17,11 @@ from ..models import (
     Manufacturer,
     Printer,
     ScanJob,
+    ScanRun,
     User,
+    utcnow,
 )
+from ..scanner import engine, scheduler
 from ..security import SecretBox, hash_password, password_problem
 from ..seed import DEFAULT_SETTINGS
 from ..web import flash, get_db, render, require_admin, verify_csrf
@@ -361,11 +364,41 @@ async def save_snmp_settings(request: Request, user: User = Depends(require_admi
 
 # --- Scan schedules -----------------------------------------------------------
 
+def _schedules_page(request: Request, user: User, session: Session, **ctx):
+    jobs = session.scalars(select(ScanJob).order_by(ScanJob.id)).all()
+    last_runs = {}
+    for job in jobs:
+        last_runs[job.id] = session.scalar(
+            select(ScanRun).where(ScanRun.job_id == job.id)
+            .order_by(ScanRun.started_at.desc(), ScanRun.id.desc()).limit(1))
+    running = engine.running_run(session)
+    beat = scheduler.last_heartbeat(session)
+    stale = running is None and (beat is None or utcnow() - beat > scheduler.HEARTBEAT_STALE)
+    return render(request, "admin/schedules.html", user=user, jobs=jobs, last_runs=last_runs,
+                  running=running, heartbeat=beat, scheduler_stale=stale, **ctx)
+
+
 @router.get("/schedules")
 def schedules(request: Request, user: User = Depends(require_admin),
               session: Session = Depends(get_db)):
-    jobs = session.scalars(select(ScanJob).order_by(ScanJob.id)).all()
-    return render(request, "admin/schedules.html", user=user, jobs=jobs)
+    return _schedules_page(request, user, session)
+
+
+@router.post("/schedules/{job_id}/run", dependencies=[Depends(verify_csrf)])
+def run_job_now(request: Request, job_id: int, user: User = Depends(require_admin),
+                session: Session = Depends(get_db)):
+    job = session.get(ScanJob, job_id)
+    if job is None:
+        raise HTTPException(404, "That scan part no longer exists.")
+    try:
+        run = scheduler.start_job_now(session, request.app.state.config.encryption_key, job,
+                                      user.username)
+        flash(request, f"{job.name} started for {run.printers_total} printer"
+                       f"{'s' if run.printers_total != 1 else ''}. Progress is on the Scans page.",
+              "success")
+    except engine.ScanBusy as exc:
+        flash(request, f"{job.name} not started: {exc}", "error")
+    return RedirectResponse("/admin/schedules", status_code=303)
 
 
 @router.post("/schedules", dependencies=[Depends(verify_csrf)])
@@ -383,15 +416,14 @@ async def save_schedules(request: Request, user: User = Depends(require_admin),
         except ValueError:
             errors.append(f"{job.name}: interval must be 5 to 10080 minutes (one week).")
             continue
-        if minutes != job.interval_minutes:
+        enabled = f"enabled_{job.id}" in data
+        if minutes != job.interval_minutes or (enabled and not job.enabled):
             job.interval_minutes = minutes
             job.next_run_at = None  # scheduler recalculates from the new interval
-        job.enabled = f"enabled_{job.id}" in data
+        job.enabled = enabled
     if errors:
         session.rollback()
-        jobs = session.scalars(select(ScanJob).order_by(ScanJob.id)).all()
-        return render(request, "admin/schedules.html", user=user, jobs=jobs,
-                      error=" ".join(errors), status_code=400)
+        return _schedules_page(request, user, session, error=" ".join(errors), status_code=400)
     session.commit()
     flash(request, "Schedules saved.", "success")
     return RedirectResponse("/admin/schedules", status_code=303)

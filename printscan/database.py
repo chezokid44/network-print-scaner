@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Iterator
 from dataclasses import dataclass
 
@@ -101,6 +102,15 @@ def create_schema(engine: Engine) -> None:
     from . import models  # noqa: F401  (register tables)
 
     Base.metadata.create_all(engine)
+    # create_all skips tables that already exist, so add any index a later
+    # version declared on an existing table (e.g. scan_step_results.run_id).
+    for table in Base.metadata.sorted_tables:
+        for index in table.indexes:
+            try:
+                index.create(engine, checkfirst=True)
+            except Exception as exc:  # an index is an optimisation; never block startup
+                logging.getLogger("printscan").warning("Could not create index %s: %s",
+                                                       index.name, exc)
 
 
 class Database:

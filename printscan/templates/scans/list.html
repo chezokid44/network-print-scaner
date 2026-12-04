@@ -11,10 +11,10 @@
 {% endif %}
 {% if runs %}
 <div class="table-wrap"><table>
-  <thead><tr><th>Started</th><th>By</th><th>Status</th><th>Printers</th><th>Reachable</th><th>Failed</th><th>Result</th></tr></thead>
+  <thead><tr><th>Started</th><th>Part</th><th>By</th><th>Status</th><th>Printers</th><th>OK</th><th>Failed</th><th>Result</th></tr></thead>
   <tbody>
   {% for r in runs %}
-    <tr><td>{{ r.started_at|dt }}</td><td>{{ r.triggered_by or '' }}</td>
+    <tr><td>{{ r.started_at|dt }}</td><td>{{ r.job.name if r.job else ('Full scan' if r.printers_total != 1 else 'One printer') }}</td><td>{{ r.triggered_by or '' }}</td>
       <td><span class="badge {{ {'done': 'online', 'running': 'pending', 'failed': 'failed'}.get(r.status, '') }}">{{ r.status }}</span></td>
       <td>{{ r.printers_total }}</td><td>{{ r.printers_ok }}</td><td>{{ r.printers_failed }}</td>
       <td class="muted">{{ r.message or ('In progress: ' ~ (r.printers_ok + r.printers_failed) ~ ' of ' ~ r.printers_total ~ ' done' if r.status == 'running' else '') }}</td></tr>

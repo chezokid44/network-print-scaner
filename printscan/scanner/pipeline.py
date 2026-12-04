@@ -9,6 +9,16 @@
    to **SNMP v2c** (the manufacturer's community, else the global one) and if
    both fail keep what IPP provided.
 
+Each scheduled job (``scan_jobs``) runs some or all of this:
+
+* ``inventory``: the whole sequence above, saving everything.
+* ``reachability``: steps 1 and 2 only. A printer that is still pending, or
+  was failed, gets the whole sequence instead so it gets a real status as soon
+  as it can be reached; that is how a newly added IP is picked up on the next
+  scheduled run.
+* ``supplies`` and ``counters``: steps 2 and 3 (no ping), with SNMP reading
+  only what that job needs. They never change a printer's status.
+
 This module does no database work. ``scan_printer`` takes plain data and a
 ``Tools`` object (the network calls) so tests can swap in fakes; the engine
 (``engine.py``) loads printers and settings and saves the ``ScanOutcome``.
@@ -21,9 +31,14 @@ import time
 from dataclasses import dataclass, field
 
 from ..models import (
+    JOB_COUNTERS,
+    JOB_INVENTORY,
+    JOB_REACHABILITY,
+    JOB_SUPPLIES,
     STATUS_FAILED,
     STATUS_ONLINE,
     STATUS_PARTIAL,
+    STATUS_PENDING,
     STEP_IPP_DETAILS,
     STEP_IPP_PORT,
     STEP_MANUFACTURER,
@@ -67,6 +82,7 @@ class ScanTarget:
     printer_id: int
     ip: str
     known_manufacturer_id: int | None = None
+    status: str | None = None          # the printer's status before this scan
 
 
 @dataclass
@@ -91,6 +107,7 @@ class Supply:
 class ScanOutcome:
     printer_id: int
     ip: str
+    job: str = JOB_INVENTORY           # what was scanned, so the engine saves only that
     status: str = STATUS_FAILED
     status_detail: str = ""
     steps: list[StepOutcome] = field(default_factory=list)
@@ -126,8 +143,9 @@ class Tools:
     async def ipp(self, ip: str, timeout: float) -> ipp_mod.IppInfo:
         return await ipp_mod.get_printer_attributes(ip, timeout)
 
-    async def snmp(self, ip: str, auth, timeout: float, retries: int) -> snmp_mod.SnmpInfo:
-        return await snmp_mod.query(ip, auth, timeout, retries)
+    async def snmp(self, ip: str, auth, timeout: float, retries: int,
+                   what: str = snmp_mod.READ_ALL) -> snmp_mod.SnmpInfo:
+        return await snmp_mod.query(ip, auth, timeout, retries, what=what)
 
 
 def match_make(text: str | None, makes: list[MakeProfile]) -> MakeProfile | None:
@@ -149,17 +167,27 @@ def _ms(start: float) -> int:
     return int((time.monotonic() - start) * 1000)
 
 
+# What SNMP reads for each job.
+SNMP_READS = {JOB_INVENTORY: snmp_mod.READ_ALL, JOB_SUPPLIES: snmp_mod.READ_SUPPLIES,
+              JOB_COUNTERS: snmp_mod.READ_COUNTERS}
+
+
 async def scan_printer(target: ScanTarget, settings: ScanSettings,
-                       tools: Tools | None = None) -> ScanOutcome:
+                       tools: Tools | None = None, job: str = JOB_INVENTORY) -> ScanOutcome:
     tools = tools or Tools()
-    out = ScanOutcome(printer_id=target.printer_id, ip=target.ip)
+    if job == JOB_REACHABILITY and target.status in (None, STATUS_PENDING, STATUS_FAILED):
+        job = JOB_INVENTORY  # new or failed printer: give it the whole scan
+    out = ScanOutcome(printer_id=target.printer_id, ip=target.ip, job=job)
     ip = target.ip
 
-    # 1. Ping: record it, never stop on it.
-    ping = await tools.ping(ip, settings.ping_timeout)
-    out.ping_ok = ping.ok
-    out.add(STEP_PING, ping.ok, ping.detail if ping.ok
-            else f"{ping.detail}; carrying on to the IPP/9100 check", ping.duration_ms)
+    # 1. Ping: record it, never stop on it. The supply and counter jobs skip
+    # it: they only run for printers that were reachable last time.
+    ping = None
+    if job in (JOB_INVENTORY, JOB_REACHABILITY):
+        ping = await tools.ping(ip, settings.ping_timeout)
+        out.ping_ok = ping.ok
+        out.add(STEP_PING, ping.ok, ping.detail if ping.ok
+                else f"{ping.detail}; carrying on to the IPP/9100 check", ping.duration_ms)
 
     # 2. IPP (631) and raw print (9100).
     ports = await tools.ports(ip, settings.port_timeout)
@@ -174,8 +202,11 @@ async def scan_printer(target: ScanTarget, settings: ScanSettings,
         out.status = STATUS_FAILED
         out.status_detail = (
             f"No answer on IPP (631): {ipp_port.detail if ipp_port else 'not checked'}; "
-            f"port 9100: {raw_port.detail if raw_port else 'not checked'}. "
-            f"Ping: {ping.detail}.")
+            f"port 9100: {raw_port.detail if raw_port else 'not checked'}."
+            + (f" Ping: {ping.detail}." if ping else ""))
+        return out
+    if job == JOB_REACHABILITY:
+        out.status = target.status  # reachable: keep the status the last inventory set
         return out
 
     # 3a. Manufacturer from IPP.
@@ -220,7 +251,8 @@ async def scan_printer(target: ScanTarget, settings: ScanSettings,
     elif make.v3 is None:
         out.add(STEP_SNMP_V3, False, f"Skipped: SNMP v3 is not set up for {make.name}")
     else:
-        snmp_info = await _try_snmp(out, tools, ip, make.v3, settings, STEP_SNMP_V3)
+        snmp_info = await _try_snmp(out, tools, ip, make.v3, settings, STEP_SNMP_V3,
+                                    SNMP_READS[job])
 
     # 3c. SNMP v2c fallback.
     if snmp_info is None:
@@ -228,7 +260,8 @@ async def scan_printer(target: ScanTarget, settings: ScanSettings,
         if not community:
             out.add(STEP_SNMP_V2, False, "Skipped: no SNMP v2c community is set")
         else:
-            snmp_info = await _try_snmp(out, tools, ip, community, settings, STEP_SNMP_V2)
+            snmp_info = await _try_snmp(out, tools, ip, community, settings, STEP_SNMP_V2,
+                                        SNMP_READS[job])
             if snmp_info and make is None:
                 make = match_make(snmp_info.sys_descr, settings.makes)
                 if make:
@@ -258,10 +291,14 @@ async def scan_printer(target: ScanTarget, settings: ScanSettings,
 
 
 async def _try_snmp(out: ScanOutcome, tools: Tools, ip: str, auth, settings: ScanSettings,
-                    step: str) -> snmp_mod.SnmpInfo | None:
+                    step: str, what: str) -> snmp_mod.SnmpInfo | None:
     start = time.monotonic()
     try:
-        info = await tools.snmp(ip, auth, settings.snmp_timeout, settings.snmp_retries)
+        if what == snmp_mod.READ_ALL:  # keeps simple fakes (no "what") working
+            info = await tools.snmp(ip, auth, settings.snmp_timeout, settings.snmp_retries)
+        else:
+            info = await tools.snmp(ip, auth, settings.snmp_timeout, settings.snmp_retries,
+                                    what=what)
     except snmp_mod.SnmpError as exc:
         out.add(step, False, str(exc), _ms(start))
         return None

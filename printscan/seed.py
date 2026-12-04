@@ -25,15 +25,15 @@ DEFAULT_MANUFACTURERS: dict[str, str] = {
 }
 
 # Each scan part has its own schedule so cheap checks can run often and
-# heavier SNMP inventory only once a day. The scheduler (step 3) reads these
-# rows; the scan engine itself is in printscan/scanner/engine.py.
+# heavier SNMP inventory only once a day. printscan/scanner/scheduler.py runs
+# these rows; what each key scans is in printscan/scanner/pipeline.py.
 DEFAULT_SCAN_JOBS: list[dict] = [
     {
         "key": "reachability",
         "name": "Reachability check",
         "description": "Ping each printer (a failed ping is logged but does not stop the check), "
         "then test IPP (631) and raw print (9100). If neither port answers the printer is "
-        "marked failed with the reason.",
+        "marked failed with the reason. New (pending) and failed printers get the full scan.",
         "interval_minutes": 15,
     },
     {
@@ -47,13 +47,15 @@ DEFAULT_SCAN_JOBS: list[dict] = [
     {
         "key": "supplies",
         "name": "Supply levels",
-        "description": "Read toner, drum and other supply levels.",
+        "description": "Read toner, drum and other supply levels (SNMP, else IPP) from printers "
+        "that are online or partial.",
         "interval_minutes": 60,
     },
     {
         "key": "counters",
         "name": "Page counters",
-        "description": "Record page counts for usage reports.",
+        "description": "Record page counts for usage reports from printers that are online "
+        "or partial.",
         "interval_minutes": 1440,
     },
 ]
@@ -79,10 +81,12 @@ def seed_defaults(session: Session) -> None:
         if name not in existing:
             session.add(Manufacturer(name=name, match_patterns=patterns))
 
-    existing_jobs = set(session.scalars(select(ScanJob.key)))
+    existing_jobs = {j.key: j for j in session.scalars(select(ScanJob))}
     for job in DEFAULT_SCAN_JOBS:
         if job["key"] not in existing_jobs:
             session.add(ScanJob(**job))
+        else:  # keep the built-in wording current; schedules are left alone
+            existing_jobs[job["key"]].description = job["description"]
 
     existing_settings = set(session.scalars(select(AppSetting.key)))
     for key, (value, secret) in DEFAULT_SETTINGS.items():
