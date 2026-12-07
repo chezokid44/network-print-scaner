@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<h1>Reports</h1>
+<div class="stats">
+  <a class="stat" href="/reports/inventory"><div class="n">{{ summary.total }}</div><div class="l">Printers in the inventory</div></a>
+  <a class="stat" href="/reports/attention"><div class="n">{{ attention }}</div><div class="l">Need attention</div></a>
+  <a class="stat" href="/reports/supplies"><div class="n">{{ low }}</div><div class="l">Supplies at {{ low_percent }}% or less</div></a>
+</div>
+<div class="report-list">
+  <a class="card" href="/reports/inventory"><strong>Inventory summary</strong>
+    <span class="muted">Printer counts by site, manufacturer, model and SNMP version, with each group's status.</span></a>
+  <a class="card" href="/reports/attention"><strong>Printers needing attention</strong>
+    <span class="muted">Failed printers with the reason, printers not reached for {{ stale_days }} days, and printers never scanned.</span></a>
+  <a class="card" href="/reports/supplies"><strong>Low supplies</strong>
+    <span class="muted">Toner, drums and other supplies at or below a level you choose, emptiest first.</span></a>
+  <a class="card" href="/reports/usage"><strong>Page usage</strong>
+    <span class="muted">Pages printed by each printer and site between two dates, from the page counter history.</span></a>
+</div>
+<p class="hint">Every report can be filtered by site and downloaded as CSV. The full printer list with every scanned detail is under <a href="/printers">All printers</a> (Export CSV).</p>
+{% endblock %}

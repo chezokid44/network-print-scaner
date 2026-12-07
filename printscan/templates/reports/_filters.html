@@ -1,0 +1,8 @@
+{% macro site_select(sites, site, no_site) %}
+<div><label for="site">Site</label>
+  <select id="site" name="site">
+    <option value="">All sites</option>
+    {% for s in sites %}<option value="{{ s }}" {{ 'selected' if s == site }}>{{ s }}</option>{% endfor %}
+    <option value="{{ no_site }}" {{ 'selected' if site == no_site }}>{{ no_site }}</option>
+  </select></div>
+{% endmacro %}

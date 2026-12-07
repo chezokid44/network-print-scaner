@@ -8,6 +8,8 @@
   <a class="stat" href="/printers?status=partial"><div class="n">{{ counts.partial }}</div><div class="l">IPP only</div></a>
   <a class="stat" href="/printers?status=failed"><div class="n">{{ counts.failed }}</div><div class="l">Failed</div></a>
   <a class="stat" href="/printers?status=pending"><div class="n">{{ counts.pending }}</div><div class="l">Waiting for first scan</div></a>
+  <a class="stat" href="/reports/attention"><div class="n">{{ attention }}</div><div class="l">Need attention</div></a>
+  <a class="stat" href="/reports/supplies"><div class="n">{{ low_supplies }}</div><div class="l">Supplies at {{ low_percent }}% or less</div></a>
 </div>
 
 <h2>Recently added</h2>
