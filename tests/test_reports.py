@@ -32,7 +32,7 @@ def _seed():
             "failed": Printer(ip_address="10.0.0.10", hostname="HQ-DEAD", site="HQ",
                               status="failed", status_detail="Neither 631 nor 9100 answered",
                               manufacturer=hp, make_and_model="HP LaserJet M507",
-                              last_success_at=now - timedelta(days=3)),
+                              last_success_at=now - timedelta(days=3, hours=1)),
             "stale": Printer(ip_address="10.1.0.5", hostname="DC-STALE", site="DC",
                              status="partial", make_and_model="Brother HL-L6400",
                              last_success_at=now - timedelta(days=10)),
