@@ -9,6 +9,24 @@ Versioning: patch (0.1.**1**) for fixes and small changes, minor
 (0.**2**.0) for each new plan step or feature, major (**1**.0.0) once it is
 in production use.
 
+## 0.6.0
+
+- Step 4, inventory and reports. New **Reports** page for every role
+  (admin, engineer and viewer), each report filterable by site and
+  downloadable as CSV:
+  - **Inventory summary:** printer counts by site, manufacturer, model and
+    SNMP version, each split by status.
+  - **Printers needing attention:** failed printers with the reason, printers
+    not reached for a number of days (default 7), and printers still waiting
+    for their first scan an hour after being added.
+  - **Low supplies:** supplies at or below a percentage (default 20%),
+    emptiest first.
+  - **Page usage:** pages printed per printer and per site between two dates,
+    worked out from the page counter history. A counter that goes down
+    (reset or replaced) is not counted as negative pages.
+- The dashboard shows how many printers need attention and how many supplies
+  are low, linking to those reports.
+
 ## 0.5.0
 
 - Step 3, per-job scan schedules. The portal now runs each part of the scan

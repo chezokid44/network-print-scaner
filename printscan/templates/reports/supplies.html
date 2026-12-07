@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "reports/_filters.html" import site_select %}
+{% block title %}Low supplies{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="/reports">Reports</a></p>
+<h1>Low supplies</h1>
+<form method="get" class="row filters">
+  {{ site_select(sites, site, no_site) }}
+  <div><label for="percent">At or below (%)</label><input type="number" id="percent" name="percent" min="0" max="100" value="{{ percent }}"></div>
+  <div><button>Show</button> <a class="btn secondary" href="/reports/supplies.csv?site={{ site|urlencode }}&amp;percent={{ percent }}">Download CSV</a></div>
+</form>
+{% if rows %}
+<div class="table-wrap"><table>
+  <thead><tr><th>IP address</th><th>Hostname</th><th>Site</th><th>Model</th><th>Supply</th><th>Type</th><th class="num">Level</th><th>Read</th></tr></thead>
+  <tbody>
+  {% for r in rows %}{% set p = r.printer %}<tr>
+    <td><a href="/printers/{{ p.id }}">{{ p.ip_address }}</a></td><td>{{ p.hostname or '' }}</td>
+    <td>{{ p.site or '' }}</td><td>{{ p.make_and_model or '' }}</td>
+    <td>{{ r.supply.name }}</td><td>{{ r.supply.supply_type or '' }}</td>
+    <td class="num"><span class="level"><span style="width: {{ r.supply.percent }}%"></span></span> {{ r.supply.percent }}%</td>
+    <td>{{ r.supply.updated_at|dt }}</td>
+  </tr>{% endfor %}
+  </tbody>
+</table></div>
+<p class="muted">{{ rows|length }} suppl{{ 'y' if rows|length == 1 else 'ies' }}.</p>
+{% else %}<div class="card">No supplies at {{ percent }}% or less.</div>{% endif %}
+<p class="hint">Levels are from the last supply-level scan (hourly by default). Supplies whose level the printer does not report are not listed.</p>
+{% endblock %}

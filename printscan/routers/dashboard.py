@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Request
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from .. import reports
 from ..models import PRINTER_STATUSES, Printer, ScanJob, User
 from ..web import current_user, get_db, render
 
@@ -20,4 +21,7 @@ def dashboard(request: Request, user: User = Depends(current_user),
     recent = session.scalars(select(Printer).order_by(Printer.created_at.desc()).limit(10)).all()
     jobs = session.scalars(select(ScanJob).order_by(ScanJob.interval_minutes)).all()
     return render(request, "dashboard.html", user=user, counts=counts, total=total,
-                  recent=recent, jobs=jobs)
+                  recent=recent, jobs=jobs,
+                  attention=len(reports.attention(session)),
+                  low_supplies=len(reports.low_supplies(session)),
+                  low_percent=reports.DEFAULT_LOW_SUPPLY_PERCENT)

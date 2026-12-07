@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "reports/_filters.html" import site_select %}
+{% block title %}Inventory summary{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="/reports">Reports</a></p>
+<h1>Inventory summary</h1>
+<form method="get" class="row filters">
+  {{ site_select(sites, site, no_site) }}
+  <div><button>Show</button></div>
+</form>
+<div class="stats">
+  <div class="stat"><div class="n">{{ summary.total }}</div><div class="l">Printers</div></div>
+  {% for s in statuses %}<div class="stat"><div class="n">{{ summary.by_status[s] }}</div><div class="l"><span class="dot {{ s }}"></span> {{ s|capitalize }}</div></div>{% endfor %}
+  <div class="stat"><div class="n">{{ summary.disabled }}</div><div class="l">Left out of scans</div></div>
+</div>
+{% macro group_table(title, key, rows, link) %}
+<h2>{{ title }} <a class="small-link" href="/reports/inventory.csv?group={{ key }}&amp;site={{ site|urlencode }}">CSV</a></h2>
+{% if rows %}
+<div class="table-wrap"><table>
+  <thead><tr><th>{{ key|capitalize }}</th><th class="num">Total</th>{% for s in statuses %}<th class="num">{{ s|capitalize }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for r in rows %}<tr>
+    <td>{% if link and r.name != no_site %}<a href="/printers?site={{ r.name|urlencode }}">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}</td>
+    <td class="num">{{ r.total }}</td>
+    {% for s in statuses %}<td class="num">{{ r.by_status.get(s, 0) or '' }}</td>{% endfor %}
+  </tr>{% endfor %}
+  </tbody>
+</table></div>
+{% else %}<p class="muted">No printers.</p>{% endif %}
+{% endmacro %}
+{% if not site %}{{ group_table('By site', 'site', summary.sites, true) }}{% endif %}
+{{ group_table('By manufacturer', 'manufacturer', summary.manufacturers, false) }}
+{{ group_table('By model', 'model', summary.models, false) }}
+<h2>SNMP</h2>
+<div class="table-wrap"><table class="narrow-table">
+  <thead><tr><th>SNMP version that answered</th><th class="num">Printers</th></tr></thead>
+  <tbody>{% for v, n in summary.snmp %}<tr><td>{{ {'v3': 'SNMP v3', 'v2c': 'SNMP v2c', 'none': 'None (IPP only, failed or not scanned)'}.get(v, v) }}</td><td class="num">{{ n }}</td></tr>{% endfor %}</tbody>
+</table></div>
+<p class="hint">Make and model come from the scanner (IPP or SNMP), so printers not scanned yet are counted as (unknown).</p>
+{% endblock %}

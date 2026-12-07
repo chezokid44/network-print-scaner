@@ -107,3 +107,19 @@ tr.just-added td { background: var(--ok-bg); }
 .printer-tile .ip { font-weight: 600; }
 .printer-tile .small { font-size: .8rem; overflow-wrap: anywhere; }
 button:disabled { opacity: .6; cursor: default; }
+
+/* Reports */
+.report-list { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.report-list .card { display: flex; flex-direction: column; gap: .3rem; text-decoration: none;
+  color: var(--text); margin: 0; }
+.report-list .card:hover { border-color: var(--accent); }
+.filters { margin-bottom: 1rem; }
+.filters > div:last-child { flex: 0 1 auto; display: flex; gap: .5rem; align-items: center; }
+input[type=date] { padding: .45rem .6rem; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg); color: var(--text); font: inherit; width: 100%; }
+th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+table.narrow-table { max-width: 520px; }
+.small-link { font-size: .8rem; font-weight: 400; margin-left: .5rem; }
+.level { display: inline-block; width: 60px; height: .55rem; border-radius: 3px;
+  background: var(--border); vertical-align: middle; overflow: hidden; }
+.level > span { display: block; height: 100%; background: var(--dot-failed); }

@@ -78,6 +78,20 @@ SNMP inventory once a day). Sized for up to about 1,000 printers.
   server restarted mid-scan) is marked interrupted so it no longer blocks
   the schedule.
 
+- **Reports** (step 4, `printscan/reports.py`), open to every role, each
+  filterable by site and downloadable as CSV:
+
+  | Report | What it shows |
+  |---|---|
+  | Inventory summary | Printer counts by site, manufacturer, model and SNMP version, split by status. |
+  | Printers needing attention | Failed printers with the reason, printers not reached for N days (default 7), printers still not scanned an hour after being added. Printers left out of scans are not listed. |
+  | Low supplies | Supplies at or below a percentage (default 20%), emptiest first. |
+  | Page usage | Pages printed per printer and per site between two dates, from the page counter history. Counter resets are skipped. |
+
+  The dashboard links to the attention and low supplies reports with their
+  counts. The full printer list with every scanned field is still under
+  **All printers > Export CSV**.
+
 Reports (step 4) are still to come.
 
 ### Scanner notes
